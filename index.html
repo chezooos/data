@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사기꾼을 변기에 넣고서 내려</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* 욕실 타일 위에 놓인 검사 도구: 왼쪽 입력, 오른쪽 결과 게이지. 폭이 좁으면 위아래로 쌓임 */
+:root{
+  --ink:#12202B; --muted:#475766; --bg:#F4F7F9; --surface:#FFFFFF; --line:#D3DCE4; --tile:#DCE4EB;
+  --accent:#1B5FD9; --accent-ink:#0E3A8A;
+  --safe:#1B5FD9; --safe-bg:#DCE8FB;
+  --caution:#8A5200; --caution-bg:#FBE7C6; --caution-mark:#F5C56B;
+  --danger:#B84A0C; --danger-bg:#FBDCC8;
+  --severe:#7A1B05; --severe-bg:#F6CFC4;
+  --display:'Black Han Sans','Noto Sans KR',sans-serif;
+  --body:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+#check,#signals,#help,#result{scroll-margin-top:84px}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);line-height:1.6;font-size:16px}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1160px;margin:0 auto;padding-inline:clamp(16px,4vw,28px)}
+h1,h2,h3{text-wrap:balance;margin:0}
+svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* header */
+header{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding-block:12px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.logo b{font-family:var(--display);font-weight:400;font-size:clamp(17px,2.4vw,21px)}
+nav{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+nav a{padding:10px 12px;text-decoration:none;color:var(--ink);font-weight:500;font-size:15px;border-radius:8px}
+nav a:hover{background:var(--bg)}
+nav a.sos{background:var(--severe);color:#fff;font-weight:700;display:flex;gap:6px;align-items:center}
+nav a.sos:hover{background:#5E1403}
+
+/* hero + checker */
+.hero{background-color:#E9EFF4;background-image:linear-gradient(var(--tile) 1px,transparent 1px),linear-gradient(90deg,var(--tile) 1px,transparent 1px);background-size:48px 48px;border-bottom:1px solid var(--line)}
+.intro{padding-top:clamp(28px,5vw,48px);display:flex;flex-direction:column;gap:8px;max-width:760px}
+.intro h1{font-family:var(--display);font-weight:400;font-size:clamp(30px,5vw,50px);line-height:1.2}
+.intro h1 span{color:var(--accent)}
+.intro p{margin:0;font-size:clamp(16px,2vw,18px);color:var(--muted)}
+.steps-mini{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.steps-mini span{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 14px 6px 6px;font-size:15px;font-weight:500}
+.steps-mini em{font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700}
+
+.checker{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;padding-block:24px clamp(36px,6vw,64px)}
+.panel{background:var(--surface);border:2px solid var(--ink);border-radius:14px;box-shadow:6px 6px 0 var(--ink);padding:clamp(18px,3vw,28px);display:flex;flex-direction:column;gap:22px}
+.input-panel{flex:1 1 440px;min-width:0}
+.result-panel{flex:1 1 400px;min-width:0}
+.step{display:flex;flex-direction:column;gap:10px}
+.step-h{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700}
+.step-h em{font-style:normal;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:15px;flex:none}
+.hint{margin:0;font-size:14px;color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;font:inherit;font-weight:700;font-size:15px;text-decoration:none;cursor:pointer;border:2px solid var(--ink);background:var(--surface);color:var(--ink)}
+.btn:hover{background:var(--bg)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:#154CB0}
+.btn.small{min-height:40px;font-size:14px;padding:0 12px;border-width:1px;font-weight:500}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:8px}
+.seg label{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-size:15px;font-weight:500;background:var(--bg)}
+.seg input{width:18px;height:18px;accent-color:var(--accent)}
+.seg label:has(input:checked){border-color:var(--accent);background:var(--safe-bg);color:var(--accent-ink)}
+textarea{width:100%;min-height:140px;padding:12px 14px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid #8796A3;border-radius:10px;resize:vertical}
+textarea::placeholder{color:#5B6B7A}
+.chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:8px}
+.chip{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 12px;text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--bg);font:inherit;font-size:15px;font-weight:500;color:var(--ink);cursor:pointer}
+.chip:hover{border-color:#8796A3}
+.chip[aria-pressed="true"]{background:var(--danger-bg);border-color:var(--danger);color:#6A2A05}
+.chip .box{width:20px;height:20px;border:2px solid currentColor;border-radius:5px;display:grid;place-items:center;flex:none;margin-left:auto}
+.chip[aria-pressed="true"] .box::after{content:"";width:10px;height:6px;border-left:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(-45deg) translate(1px,-1px)}
+
+/* result */
+.res-top{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center;justify-content:space-between}
+.gauge{width:min(260px,100%);flex:none}
+.gauge svg{width:100%;height:auto;display:block}
+#needle{transition:transform .6s cubic-bezier(.3,1.4,.5,1);transform-origin:130px 130px}
+.verdict{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1 1 160px}
+.verdict small{font-size:14px;font-weight:700;color:var(--muted)}
+.level{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:400;font-size:clamp(38px,6vw,52px);line-height:1.1}
+.level svg{width:40px;height:40px;stroke-width:2.4}
+.score{font-size:16px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
+.score b{font-size:22px;color:var(--ink)}
+.ladder{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.ladder div{border-radius:8px;padding:8px 4px;text-align:center;font-size:14px;font-weight:700;background:#E8EDF1;color:#5B6B7A;line-height:1.3}
+.ladder div small{display:block;font-weight:500;font-size:12px;font-variant-numeric:tabular-nums}
+.ladder div.on{color:#fff;outline:3px solid var(--ink);outline-offset:2px}
+.summary{margin:0;font-size:17px;font-weight:500}
+.sec-t{font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px}
+.found{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.found li{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--danger-bg);color:#5A2304}
+.found li .ic{width:38px;height:38px;border-radius:10px;background:var(--surface);display:grid;place-items:center;color:var(--danger);flex:none}
+.found li b{display:block;font-size:15px}
+.found li span{font-size:13px}
+.found li.ok{background:var(--safe-bg);color:var(--accent-ink)}
+.found li.ok .ic{color:var(--accent)}
+.msgview{margin:0;padding:14px;border-radius:10px;background:var(--bg);border:1px dashed #8796A3;font-size:15px;line-height:1.9;white-space:pre-wrap;word-break:break-word}
+.msgview mark{background:var(--caution-mark);color:#3D2400;padding:1px 3px;border-radius:4px;font-weight:700}
+.todo{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;counter-reset:t}
+.todo li{display:flex;gap:10px;align-items:flex-start;font-size:15px;counter-increment:t}
+.todo li::before{content:counter(t);width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center;flex:none;margin-top:1px}
+.urgent{display:flex;flex-direction:column;gap:10px;background:var(--severe);color:#fff;border-radius:12px;padding:16px}
+.urgent p{margin:0;font-weight:700}
+.urgent .row a{background:#fff;color:var(--severe);border-color:#fff}
+.empty{padding:24px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:10px}
+
+/* sections */
+section.block{padding-block:clamp(44px,7vw,72px)}
+.sec-head{display:flex;flex-direction:column;gap:6px;margin-bottom:24px;max-width:720px}
+.sec-head h2{font-size:clamp(24px,3.4vw,32px)}
+.sec-head p{margin:0;color:var(--muted)}
+.signals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:14px}
+.sig{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.sig .ic{width:44px;height:44px;border-radius:12px;background:var(--danger-bg);color:var(--danger);display:grid;place-items:center}
+.sig .ic svg{width:24px;height:24px}
+.sig h3{font-size:17px}
+.sig q{display:block;font-size:14px;background:var(--bg);border-radius:8px;padding:8px 10px;color:var(--ink);quotes:none}
+.sig q::before{content:"“"}.sig q::after{content:"”"}
+
+.help{background:var(--ink);color:#fff}
+.help .sec-head p{color:#C3CFD9}
+.help-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:14px}
+.org{display:flex;gap:14px;align-items:flex-start;background:#1C2D3A;border:1px solid #2E4252;border-radius:14px;padding:18px;color:#fff;text-decoration:none}
+.org:hover{background:#24394A;border-color:#7FB0FF}
+.org .ic{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;flex:none;background:#7FB0FF;color:var(--ink)}
+.org .ic svg{width:28px;height:28px}
+.org.em .ic{background:#FF8A5B}
+.org div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.org b{font-size:18px}
+.org .who{font-size:13px;color:#A9B8C5}
+.org .what{font-size:15px;color:#E3EAF0}
+.org .go{margin-top:6px;font-size:14px;font-weight:700;color:#9CC3FF;display:flex;align-items:center;gap:4px}
+.org.em .go{color:#FFB08F}
+.org .num{font-family:var(--display);font-weight:400;font-size:30px;line-height:1.1;color:#fff;font-variant-numeric:tabular-nums}
+
+.after{margin-top:36px;display:flex;flex-direction:column;gap:16px}
+.after h3{font-size:22px}
+.timeline{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:14px}
+.timeline li{border-top:4px solid #FF8A5B;padding-top:14px;display:flex;flex-direction:column;gap:6px}
+.timeline .when{font-size:13px;font-weight:700;color:#FFB08F}
+.timeline b{font-size:18px}
+.timeline span{font-size:15px;color:#C3CFD9}
+
+.burger{width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:10px;background:transparent;color:var(--ink);cursor:pointer;flex:none}
+.burger:hover{background:var(--bg)}
+.scrim{position:fixed;inset:0;background:rgba(18,32,43,.45);z-index:20}
+.drawer{position:fixed;top:0;left:0;bottom:0;width:min(330px,86vw);background:var(--surface);z-index:21;box-shadow:8px 0 0 var(--ink);display:flex;flex-direction:column;overflow-y:auto}
+.drawer-top{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 12px 20px;border-bottom:1px solid var(--line)}
+.drawer-top b{font-size:18px}
+.menu{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:4px;padding:12px}
+.menu a{display:flex;align-items:center;gap:14px;width:100%;padding:10px 12px;border-radius:12px;text-decoration:none;color:var(--ink);font-weight:400;text-align:left}
+.menu a > span:last-child{flex:1;min-width:0}
+.menu a:hover{background:var(--bg)}
+.menu a.on{background:var(--ink);color:#fff}
+.menu a.on small{color:#C3CFD9}
+.menu .mi{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;flex:none}
+.menu b{display:block;font-size:17px}
+.menu small{display:block;font-size:13px;color:var(--muted)}
+.situ{display:flex;flex-direction:column;gap:14px;margin-bottom:44px}
+.situ-q{font-size:20px}
+.situ-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px}
+.situ-btn{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:16px;min-height:44px;border-radius:14px;border:2px solid #2E4252;background:#1C2D3A;color:#fff;font:inherit;text-align:left;cursor:pointer}
+.situ-btn:hover{border-color:#7FB0FF}
+.situ-btn .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#2E4252;color:#9CC3FF}
+.situ-btn .ic svg{width:24px;height:24px}
+.situ-btn b{font-size:16px;line-height:1.4}
+.situ-btn[aria-pressed="true"]{background:#FFFFFF;color:var(--ink);border-color:#FFFFFF;box-shadow:5px 5px 0 #7FB0FF}
+.situ-btn[aria-pressed="true"] .ic{background:var(--ink);color:#fff}
+.answer{background:#FFFFFF;color:var(--ink);border-radius:16px;padding:clamp(18px,3vw,28px);display:flex;flex-direction:column;gap:18px}
+.answer h4{margin:0;font-size:clamp(20px,2.6vw,24px);text-wrap:balance}
+.answer .lead{margin:0;color:var(--muted);font-size:15px}
+.rec{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.rec li{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:14px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.rec .ord{width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+.rec li.first{background:#FFF1EA;border-color:#FF8A5B}
+.rec li.first .ord{background:#C2410C}
+.rec .txt{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rec .txt b{font-size:17px}
+.rec .txt span{font-size:14px;color:var(--muted)}
+.rec .acts{display:flex;flex-wrap:wrap;gap:8px}
+.rec .acts a.call{background:#C2410C;border-color:#C2410C;color:#fff}
+.prep{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
+.prep b{margin-right:4px}
+.prep span{background:var(--safe-bg);color:var(--accent-ink);padding:4px 10px;border-radius:999px;font-weight:500}
+.all-h{font-size:20px;margin-bottom:14px}
+.urlbox{display:flex;align-items:center;gap:10px;height:50px;padding:0 14px;background:var(--bg);border:1px solid #8796A3;border-radius:10px}
+.urlbox:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+.urlbox svg{color:var(--muted)}
+.urlbox input{flex:1;min-width:0;height:100%;border:0;background:transparent;font:inherit;font-size:16px;color:var(--ink);outline:none}
+.urlbox input::placeholder{color:#5B6B7A}
+.links{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.links li{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.links .top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.links code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;word-break:break-all;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+.badge{font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.badge.bad{background:var(--severe);color:#fff}
+.badge.warn{background:var(--caution-bg);color:var(--caution)}
+.badge.good{background:var(--safe-bg);color:var(--accent-ink)}
+.links ul{margin:0;padding-left:20px;font-size:14px;display:flex;flex-direction:column;gap:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.lc{background-color:#E9EFF4;background-image:linear-gradient(var(--tile) 1px,transparent 1px),linear-gradient(90deg,var(--tile) 1px,transparent 1px);background-size:48px 48px;min-height:calc(100vh - 140px)}
+.lc-wrap{max-width:760px;display:flex;flex-direction:column;gap:16px}
+.lc-head{text-align:center;display:flex;flex-direction:column;gap:8px}
+.lc-head h1{font-family:var(--display);font-weight:400;font-size:clamp(30px,5vw,48px);line-height:1.2}
+.lc-head p{margin:0;color:var(--muted);font-size:clamp(16px,2vw,18px)}
+.lc-form{display:flex;flex-wrap:wrap;gap:10px;background:var(--surface);border:2px solid var(--ink);border-radius:16px;box-shadow:6px 6px 0 var(--ink);padding:10px}
+.urlbox.big{flex:1 1 300px;height:56px;border:0;background:transparent}
+.urlbox.big input{font-size:17px}
+.lc-go{min-height:56px;padding:0 28px;font-size:17px;flex:1 1 120px;max-width:100%}
+.lc-ex{justify-content:center}
+.lc-priv{text-align:center;margin:0}
+.lc-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,3vw,28px);display:flex;flex-direction:column;gap:18px}
+.lc-verdict{display:flex;align-items:center;gap:16px;border-radius:12px;padding:16px 18px;color:#fff}
+.lc-verdict svg{width:48px;height:48px;stroke-width:2.4;flex:none}
+.lc-verdict b{display:block;font-family:var(--display);font-weight:400;font-size:clamp(26px,4vw,34px);line-height:1.15}
+.lc-verdict span{font-size:15px}
+.anat{display:flex;flex-direction:column;gap:8px}
+.anat-url{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:clamp(15px,2.4vw,19px);word-break:break-all;background:var(--bg);border-radius:10px;padding:14px;line-height:2}
+.anat-url .dim{color:#5B6B7A}
+.anat-url .real{background:#FFE08A;color:#12202B;font-weight:700;padding:3px 6px;border-radius:6px;box-shadow:inset 0 -3px 0 #C28A00}
+.anat-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--muted)}
+.anat-legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px;background:#FFE08A;box-shadow:inset 0 -3px 0 #C28A00}
+.lc-why{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.lc-why li{display:flex;gap:10px;align-items:flex-start;font-size:15px;padding:10px 12px;border-radius:10px;background:var(--danger-bg);color:#5A2304}
+.lc-why li.ok{background:var(--safe-bg);color:var(--accent-ink)}
+.lc-why svg{width:20px;height:20px;flex:none;margin-top:2px}
+.lc-next{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px}
+.lc-next .btn{min-height:52px;justify-content:flex-start;text-align:left}
+.cmp-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.cmp{width:100%;min-width:640px;border-collapse:collapse;font-size:15px}
+.cmp th,.cmp td{padding:14px 16px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+.cmp thead th{background:var(--bg);font-size:14px;color:var(--muted)}
+.cmp thead th.us{background:var(--ink);color:#fff;font-size:15px}
+.cmp tbody th{font-weight:700;width:20%;white-space:nowrap}
+.cmp td{color:var(--muted)}
+.cmp td.us{color:var(--ink);background:#F2F7FF}
+.cmp tr.weak td.us{background:#FFF6E6}
+.cmp tbody tr:last-child th,.cmp tbody tr:last-child td{border-bottom:0}
+/* 한 화면에 한 가지 일만 */
+.intro{margin-inline:auto;max-width:720px;text-align:center;align-items:center}
+.checker{display:block;max-width:720px;margin:0 auto}
+.checker > .panel{width:100%}
+.backbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.situ{max-width:860px;margin:0 auto}
+.situ-q{font-size:clamp(22px,3vw,28px);text-align:center}
+.situ-list{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
+.situ-btn{min-height:120px;justify-content:center}
+.answer{max-width:760px;margin:0 auto;width:100%}
+.back-dark{align-self:flex-start;background:transparent;color:#fff;border-color:#7FB0FF}
+.back-dark:hover{background:#1C2D3A}
+#help .sec-head{margin-inline:auto;text-align:center}
+.logo b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+footer{background:var(--surface);border-top:1px solid var(--line)}
+footer .wrap{padding-block:24px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;font-size:14px;color:var(--muted)}
+/* 메뉴 그룹 */
+.menu .mg{margin:14px 12px 4px;font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--muted)}
+.menu .mg:first-child{margin-top:2px}
+.menu .mi{width:38px;height:38px;border-radius:10px}
+.menu .mi svg{width:20px;height:20px}
+.menu .mi.num{background:var(--ink);color:#fff;font-weight:700;font-size:15px}
+.menu a.on .mi.num{background:#fff;color:var(--ink)}
+.menu b{font-size:16px}
+
+/* 판단 근거 화면 */
+.story .narrow{max-width:880px;display:flex;flex-direction:column;gap:20px}
+.kicker{margin:0;font-size:14px;font-weight:700;color:var(--accent)}
+.st{font-size:clamp(26px,4vw,36px);line-height:1.3}
+.sub{font-size:20px;margin-top:12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:4px}
+.tile small{font-size:14px;color:var(--muted);font-weight:500}
+.tile b{font-family:var(--display);font-weight:400;font-size:clamp(34px,5vw,44px);line-height:1.1;font-variant-numeric:tabular-nums}
+.tile b span{font-family:var(--body);font-size:16px;font-weight:700;margin-left:4px}
+.tile em{font-style:normal;font-size:14px;color:var(--muted)}
+.tile.hot{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tile.hot small,.tile.hot em{color:#C3CFD9}
+.chart{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 18px 10px}
+.chart figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin-bottom:8px}
+.chart figcaption b{font-size:17px}
+.chart figcaption span{font-size:13px;color:var(--muted)}
+.chart-box{position:relative}
+.chart-box svg{width:100%;height:auto;display:block;overflow:visible}
+.chart-box .tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;font-size:13px;font-weight:500;padding:6px 10px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-110%);opacity:0;transition:opacity .12s}
+.chart-box .tip.on{opacity:1}
+.chart-empty{display:grid;place-items:center;min-height:160px;border:1px dashed var(--line);border-radius:10px;color:var(--muted);font-size:15px;text-align:center;padding:16px}
+.tbl summary{cursor:pointer;font-weight:700;font-size:15px;padding:8px 0;color:var(--accent)}
+.tbl-scroll{overflow-x:auto}
+.tbl table,.dtable{width:100%;border-collapse:collapse;font-size:15px;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tbl th,.tbl td,.dtable th,.dtable td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.tbl td.n,.dtable td.n{text-align:right;font-variant-numeric:tabular-nums}
+.tbl thead th,.dtable thead th{background:var(--bg);font-size:14px;color:var(--muted)}
+.dtable tbody tr:last-child th,.dtable tbody tr:last-child td{border-bottom:0}
+.dtable tr.pick td,.dtable tr.pick th{background:#F2F7FF}
+.dtable tr.pick th::after{content:"선택";margin-left:8px;font-size:12px;background:var(--accent);color:#fff;padding:2px 8px;border-radius:999px;vertical-align:1px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,3vw,24px);display:flex;flex-direction:column;gap:12px}
+.card h3{font-size:19px}
+ul.plain{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:16px}
+.goals{display:flex;flex-wrap:wrap;gap:8px}
+.goals span{display:flex;align-items:center;gap:8px;background:var(--safe-bg);color:var(--accent-ink);border-radius:999px;padding:6px 14px 6px 6px;font-weight:700;font-size:15px}
+.goals i{font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:13px}
+.src{margin:0;font-size:13px;color:var(--muted)}
+.dsets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:12px}
+.ds{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.ds h4{margin:0;font-size:17px}
+.ds p{margin:0;font-size:14px;color:var(--muted)}
+.ds .use{color:var(--ink);font-weight:500;margin-top:auto;padding-top:6px;border-top:1px dashed var(--line)}
+.ds .use::before{content:"쓰임 · ";color:var(--accent);font-weight:700}
+.ds.main{border:2px solid var(--accent)}
+.tag{align-self:flex-start;font-size:12px;font-weight:700;background:var(--bg);color:var(--muted);padding:3px 8px;border-radius:6px}
+.ds.main .tag{background:var(--accent);color:#fff}
+.counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.counts div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.counts small{display:block;font-size:13px;color:var(--muted)}
+.counts b{font-size:26px;font-variant-numeric:tabular-nums}
+.pipe{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:10px}
+.pipe li{display:grid;grid-template-columns:36px 1fr;column-gap:12px;row-gap:2px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.pipe i{grid-row:span 2;font-style:normal;width:36px;height:36px;border-radius:10px;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700}
+.pipe b{font-size:16px}
+.pipe span{font-size:14px;color:var(--muted)}
+.finding{display:flex;flex-direction:column;gap:10px;padding-top:8px}
+.fno{align-self:flex-start;font-size:13px;font-weight:700;background:var(--caution-bg);color:var(--caution);padding:3px 10px;border-radius:999px}
+.finding h3{font-size:clamp(20px,2.6vw,24px)}
+.finding p{margin:0;font-size:16px;color:#33434F;max-width:68ch}
+.link-card{flex-direction:row;flex-wrap:wrap;gap:6px 12px;align-items:baseline;background:var(--safe-bg);border-color:#B9CEF3}
+.flow{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:8px;counter-reset:f}
+.flow li{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:2px}
+.flow li b{font-size:15px}
+.flow li span{font-size:13px;color:var(--muted)}
+.flow li.end{background:var(--ink);color:#fff;border-color:var(--ink)}
+.flow li.end span{color:#C3CFD9}
+.why-pick{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.why-pick ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.picked{margin:4px 0 0;font-weight:700;color:var(--accent-ink)}
+.picked:empty{display:none}
+.cm{display:grid;grid-template-columns:minmax(70px,auto) repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}
+.cm-h{font-size:14px;font-weight:700;color:var(--muted);text-align:center;align-self:end;padding-bottom:2px}
+.cm-r{font-size:14px;font-weight:700;color:var(--muted);display:flex;align-items:center}
+.cm-c{border-radius:12px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.cm-c b{font-size:30px;font-variant-numeric:tabular-nums}
+.cm-c span{font-size:13px}
+.cm-c.good{background:var(--safe-bg);color:var(--accent-ink)}
+.cm-c.bad{background:var(--severe);color:#fff}
+.cm-c.warn{background:var(--caution-bg);color:#6B3F00}
+.concl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:12px}
+.cbox{border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);background:var(--surface)}
+.cbox h3{font-size:18px}
+.cbox.ok{border-top:5px solid var(--accent)}
+.cbox.lim{border-top:5px solid #E5A23A}
+.cbox.next{border-top:5px solid var(--ink)}
+.cbox ul.plain{font-size:15px}
+#compare{padding-top:0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin:-2px 0 8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.wpair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px}
+.wpair > div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.chips2{display:flex;flex-wrap:wrap;gap:6px}
+.chips2 span{font-size:14px;font-weight:700;padding:4px 10px;border-radius:999px}
+.chips2.bad span{background:var(--danger-bg);color:#6A2A05}
+.chips2.good span{background:var(--safe-bg);color:var(--accent-ink)}
+.warn-card{background:#FFF6E6;border-color:#F0D39A}
+.bar{flex-wrap:nowrap}
+.bar > .row{flex:1 1 auto;min-width:0}
+.logo{min-width:0}
+@media (max-width:520px){.logo b{font-size:15px}.logo svg{width:26px;height:26px}nav a.sos{padding:10px 10px}}
+.mtable{min-width:560px}
+.dtable{min-width:480px}
+[data-view]{scroll-margin-top:72px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap bar">
+    <div class="row" style="gap:6px;flex-wrap:nowrap;min-width:0">
+      <button type="button" class="burger" id="burger" aria-label="메뉴 열기" aria-expanded="false" aria-controls="drawer">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width:26px;height:26px"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+      </button>
+      <a class="logo" href="#check">
+        <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#1B5FD9" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="16" cy="16" r="13"></circle><path d="M16 8a8 8 0 1 1-8 8"></path><path d="M16 12a4 4 0 1 1-4 4"></path></svg>
+        <b>사기꾼을 변기에 넣고서 내려</b>
+      </a>
+    </div>
+    <nav aria-label="긴급"><a class="sos" href="tel:112" aria-label="112에 전화로 신고하기">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"></path></svg>112</a></nav>
+  </div>
+</header>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" aria-label="메뉴" hidden>
+  <div class="drawer-top">
+    <b>메뉴</b>
+    <button type="button" class="burger" id="closeMenu" aria-label="메뉴 닫기">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width:26px;height:26px"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+    </button>
+  </div>
+  <nav class="menu" aria-label="주요 메뉴">
+    <p class="mg">검사하기</p>
+    <a href="#check" data-go="check"><span class="mi" style="background:#DCE8FB;color:#1B5FD9"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"></path><path d="M8.5 12l2.5 2.5 4.5-5"></path></svg></span><span><b>거래 위험도 검사</b><small>메시지·계좌·링크를 한 번에</small></span></a>
+    <a href="#link" data-go="link"><span class="mi" style="background:#FFE08A;color:#6B4A00"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"></path><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path></svg></span><span><b>링크만 빠르게 검사</b><small>누르기 전에 주소 확인</small></span></a>
+
+    <p class="mg">도움받기</p>
+    <a href="#help" data-go="help"><span class="mi" style="background:#FBDCC8;color:#B84A0C"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"></path></svg></span><span><b>내 상황별 도움받기</b><small>어디에 먼저 연락할지</small></span></a>
+    <a href="#after" data-go="after"><span class="mi" style="background:#F6CFC4;color:#7A1B05"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span><span><b>이미 입금했다면</b><small>지금 해야 할 일 3단계</small></span></a>
+    <a href="#contacts" data-go="contacts"><span class="mi" style="background:#E3E8EE;color:#12202B"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"></path></svg></span><span><b>기관 연락처</b><small>공공기관 6곳 전화·사이트</small></span></a>
+
+    <p class="mg">알아보기</p>
+    <a href="#signals" data-go="signals"><span class="mi" style="background:#FBE7C6;color:#8A5200"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z"></path><path d="M12 10v5M12 18v.01"></path></svg></span><span><b>사기 신호 8가지</b><small>사기꾼이 자주 하는 말</small></span></a>
+
+    <p class="mg">이렇게 판단해요</p>
+    <a href="#why" data-go="why"><span class="mi num">1</span><span><b>왜 필요한가요</b><small>중고거래 사기 현황</small></span></a>
+    <a href="#data" data-go="data"><span class="mi num">2</span><span><b>데이터와 처리 과정</b><small>어떤 데이터를 어떻게 다듬었나</small></span></a>
+    <a href="#find" data-go="find"><span class="mi num">3</span><span><b>데이터에서 찾은 것</b><small>그래프로 보는 특징</small></span></a>
+    <a href="#model" data-go="model"><span class="mi num">4</span><span><b>판단 모델과 성능</b><small>모델 비교와 정확도</small></span></a>
+    <a href="#conclude" data-go="conclude"><span class="mi num">5</span><span><b>결론과 한계</b><small>다른 검사기와 다른 점</small></span></a>
+  </nav>
+</aside>
+
+<main>
+<div class="hero" id="check" data-view="check">
+  <div class="wrap">
+    <div class="intro" id="intro">
+      <h1>입금하기 전에, <span>30초만</span> 확인하세요</h1>
+      <p>판매자가 보낸 메시지를 붙여 넣으면 사기 위험도를 바로 보여 드려요. 위험하면 신고할 곳도 바로 연결해 드려요.</p>
+    </div>
+
+    <div class="checker">
+      <!-- 입력 -->
+      <form class="panel input-panel" id="form" aria-label="거래 정보 입력">
+        <div class="step">
+          <div class="step-h"><em>1</em>상대방 계좌가 신고된 적 있나요?</div>
+          <p class="hint">경찰청 사이트에서 계좌번호나 전화번호를 무료로 조회할 수 있어요. 조회한 결과를 아래에서 골라 주세요.</p>
+          <div class="row">
+            <a class="btn" href="https://ecrm.police.go.kr" target="_blank" rel="noopener">
+              <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>경찰청에서 계좌 조회하기
+              <svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px"><path d="M7 17L17 7M9 7h8v8"></path></svg>
+            </a>
+          </div>
+          <div class="seg" role="radiogroup" aria-label="계좌 조회 결과">
+            <label for="acc-yes"><input type="radio" name="acc" id="acc-yes" value="yes">신고 이력 있음</label>
+            <label for="acc-no"><input type="radio" name="acc" id="acc-no" value="no">신고 이력 없음</label>
+            <label for="acc-unk"><input type="radio" name="acc" id="acc-unk" value="unk" checked>아직 안 했어요</label>
+          </div>
+        </div>
+
+        <div class="step">
+          <label class="step-h" for="msg"><em>2</em>판매자가 보낸 메시지</label>
+          <textarea id="msg" placeholder="판매자와 나눈 대화를 그대로 붙여 넣으세요"></textarea>
+          <div class="row" aria-label="예시 메시지 넣기">
+            <span class="hint" style="margin-right:4px">예시로 해 보기:</span>
+            <button type="button" class="btn small" data-ex="scam">사기 의심</button>
+            <button type="button" class="btn small" data-ex="mid">애매한 거래</button>
+            <button type="button" class="btn small" data-ex="ok">정상 거래</button>
+            <button type="button" class="btn small" id="clear">지우기</button>
+          </div>
+        </div>
+
+        <div class="step">
+          <label class="step-h" for="urlIn"><em>3</em>받은 링크 붙여 넣기 <span class="hint" style="font-weight:400">(있을 때만)</span></label>
+          <div class="urlbox">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"></path><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path></svg>
+            <input id="urlIn" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="결제 링크나 판매 글 주소를 붙여 넣으세요">
+          </div>
+          <p class="hint">링크는 누르지 말고 복사해서 붙여 넣기만 하세요. 메시지 안에 있는 링크도 자동으로 검사해요. 여러 개는 띄어쓰기로 구분해요.</p>
+        </div>
+
+        <div class="step">
+          <div class="step-h"><em>4</em>이런 일이 있었나요?</div>
+          <p class="hint">메시지에 없더라도 통화나 다른 대화에서 있었던 일을 골라 주세요.</p>
+          <div class="chips" id="chips"></div>
+        </div>
+
+        <button type="submit" class="btn primary" style="min-height:52px;font-size:17px">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"></path><path d="M8.5 12l2.5 2.5 4.5-5"></path></svg>결과 보기
+        </button>
+      </form>
+
+      <!-- 결과 -->
+      <section class="panel result-panel" id="result" aria-label="분석 결과" tabindex="-1" hidden>
+        <div class="backbar">
+          <button type="button" class="btn small" id="backToForm">← 다시 입력하기</button>
+          <a class="btn small" href="#help">도움받기로 가기</a>
+        </div>
+        <div class="res-top">
+          <div class="gauge" aria-hidden="true">
+            <svg viewBox="0 0 260 150">
+              <g fill="none" stroke-width="26">
+                <path d="M26 130 A104 104 0 0 1 56.46 56.46" stroke="#1B5FD9"></path>
+                <path d="M56.46 56.46 A104 104 0 0 1 130 26" stroke="#E5A23A"></path>
+                <path d="M130 26 A104 104 0 0 1 203.54 56.46" stroke="#D2601C"></path>
+                <path d="M203.54 56.46 A104 104 0 0 1 234 130" stroke="#7A1B05"></path>
+              </g>
+              <g stroke="#FFFFFF" stroke-width="3"><path d="M56.46 56.46l-14 -14"></path><path d="M130 26v-16"></path><path d="M203.54 56.46l14 -14"></path></g>
+              <g id="needle"><path d="M130 130 L124 128 L130 44 L136 128 Z" fill="#12202B"></path></g>
+              <circle cx="130" cy="130" r="11" fill="#12202B"></circle>
+              <circle cx="130" cy="130" r="4" fill="#FFFFFF"></circle>
+            </svg>
+          </div>
+          <div class="verdict" aria-live="polite">
+            <small>이 거래의 위험도</small>
+            <div class="level" id="level"></div>
+            <div class="score">위험 점수 <b id="score">0</b> / 100</div>
+          </div>
+        </div>
+
+        <div class="ladder" id="ladder">
+          <div>안전<small>0–24</small></div>
+          <div>주의<small>25–49</small></div>
+          <div>위험<small>50–74</small></div>
+          <div>매우 위험<small>75–100</small></div>
+        </div>
+
+        <p class="summary" id="summary"></p>
+        <div id="urgentBox"></div>
+
+        <div class="step">
+          <div class="sec-t">발견한 신호</div>
+          <ul class="found" id="found"></ul>
+        </div>
+
+        <div class="step" id="urlBlock" hidden>
+          <div class="sec-t">링크 검사</div>
+          <ul class="links" id="links"></ul>
+        </div>
+
+        <div class="step" id="msgBlock">
+          <div class="sec-t">메시지에서 찾은 위험 표현 <span class="hint" style="font-weight:400">(노란색 표시)</span></div>
+          <p class="msgview" id="msgview"></p>
+        </div>
+
+        <div class="step">
+          <div class="sec-t">지금 이렇게 하세요</div>
+          <ol class="todo" id="todo"></ol>
+        </div>
+
+        <p class="hint">분석 결과는 참고 자료예요. 최종 판단은 직접 내려 주세요. <a href="#model">어떻게 판단하나요?</a></p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<section class="block story" id="why" data-view="why" hidden>
+  <div class="wrap narrow">
+    <p class="kicker">이렇게 판단해요 · 1</p>
+    <h2 class="st">중고거래 사기, 건수보다 피해가 더 커지고 있어요</h2>
+    <div class="tiles">
+      <div class="tile"><small>2024년 중고 직거래 사기</small><b>100,539<span>건</span></b><em>하루 약 275건</em></div>
+      <div class="tile"><small>2024년 피해액</small><b>3,340<span>억 원</span></b><em>2023년보다 약 2.4배</em></div>
+      <div class="tile hot"><small>한 건당 평균 피해</small><b>332<span>만 원</span></b><em>2019년(93만 원)의 3.6배</em></div>
+    </div>
+
+    <figure class="chart">
+      <figcaption><b>연도별 중고 직거래 사기 발생 건수</b><span>단위: 건 · 막대에 마우스를 올리면 값이 보여요</span></figcaption>
+      <div class="chart-box" id="chCases"></div>
+    </figure>
+    <figure class="chart">
+      <figcaption><b>연도별 피해액</b><span>단위: 억 원</span></figcaption>
+      <div class="chart-box" id="chDamage"></div>
+    </figure>
+    <details class="tbl"><summary>표로 보기</summary><div class="tbl-scroll"><table id="tblYear"></table></div></details>
+
+    <div class="card">
+      <h3>해결하려는 문제</h3>
+      <ul class="plain">
+        <li><b>신고 이력이 없는 계좌는 조회로 못 잡아요.</b> 사기꾼은 새 계좌를 계속 만들기 때문에 계좌 조회만으로는 부족해요.</li>
+        <li><b>사기인지 판단할 근거를 몰라요.</b> 판매자의 말 속에 위험 신호가 있어도 거래 중에는 알아차리기 어려워요.</li>
+        <li><b>피해 뒤에 어디로 가야 할지 몰라요.</b> 신고 기관이 여러 곳이라 시간을 놓치기 쉬워요.</li>
+      </ul>
+      <h3>그래서 이렇게 만들었어요</h3>
+      <div class="goals">
+        <span><i>1</i>대화 내용으로 위험 판단</span>
+        <span><i>2</i>판단 이유를 함께 설명</span>
+        <span><i>3</i>상황에 맞는 기관 연결</span>
+      </div>
+    </div>
+    <p class="src">출처: 경찰청 자료(파이낸셜뉴스 2024.8.16, 2025.8.25 보도 인용). 2019~2023년은 '중고사기', 2024년은 '직거래사기' 집계예요.</p>
+  </div>
+</section>
+
+<section class="block story" id="data" data-view="data" hidden>
+  <div class="wrap narrow">
+    <p class="kicker">이렇게 판단해요 · 2</p>
+    <h2 class="st">어떤 데이터를 쓰고, 어떻게 다듬었나요</h2>
+
+    <h3 class="sub">사용한 데이터 4가지</h3>
+    <div class="dsets">
+      <article class="ds"><span class="tag">숫자 표</span><h4>경찰청 중고(직거래) 사기 발생·피해액</h4><p>2019~2024년 · 6행 × 3열(연도, 발생 건수, 피해액)</p><p class="use">문제가 얼마나 큰지 확인</p></article>
+      <article class="ds"><span class="tag">숫자 표 · CSV</span><h4>경찰청 연도별 사이버 범죄 통계</h4><p>공공데이터포털 · 2014~2025년 · 직거래·쇼핑몰 사기 등 유형별 발생·검거 건수</p><p class="use">사기 유형이 어떻게 바뀌는지 확인</p></article>
+      <article class="ds"><span class="tag">숫자 표 · CSV</span><h4>경찰청 보이스피싱 현황</h4><p>공공데이터포털 · 2016~2025년 · 대출사기형, 기관사칭형 발생 건수</p><p class="use">사기 수법의 변화 확인</p></article>
+      <article class="ds main"><span class="tag">문장 · 학습용</span><h4>사기 통화 + 정상 통화 (KorCCVi)</h4><p>금융감독원 보이스피싱 지킴이에 공개된 실제 사기 통화 706건 + AI Hub 정상 전화 상담 711건을 글로 옮긴 자료 · 1,417행 × 16열</p><p class="use">사기 통화와 정상 통화를 구별하는 모델 학습</p></article>
+    </div>
+
+    <h3 class="sub">학습용 데이터의 구조</h3>
+    <div class="tbl-scroll">
+      <table class="dtable">
+        <thead><tr><th scope="col">열 이름</th><th scope="col">종류</th><th scope="col">역할</th><th scope="col">살펴본 결과</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">transcript (대화문)</th><td>텍스트</td><td>분석할 내용</td><td>빈 칸 0개 · 가운데 길이 사기 766자, 정상 530자</td></tr>
+          <tr><th scope="row">class (판정)</th><td>범주(사기 / 정상)</td><td>맞혀야 할 정답</td><td>사기 706 · 정상 711</td></tr>
+          <tr><th scope="row">source (출처)</th><td>범주</td><td>확인용(학습에는 안 씀)</td><td>사기는 모두 금감원, 정상은 모두 AI Hub</td></tr>
+          <tr><th scope="row">relation_group_id</th><td>번호</td><td>같은 사건의 통화 묶음</td><td>시험할 때 같은 묶음을 갈라놓지 않는 데 사용</td></tr>
+          <tr><th scope="row">in_filtered_1188</th><td>0 / 1</td><td>정제 대상 표시</td><td>중복 녹음 등을 뺀 1,188통에 1</td></tr>
+          <tr><th scope="row">나머지 11개 열</th><td>숫자·문자</td><td>통화 길이, 화자 수 등</td><td>이번 분석에는 사용하지 않음</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="counts">
+      <div><small>사기 대화</small><b id="cScam">—</b></div>
+      <div><small>정상 대화</small><b id="cNormal">—</b></div>
+      <div><small>전체</small><b id="cAll">—</b></div>
+    </div>
+    <p class="hint">사기 46%, 정상 54%로 두 쪽의 수가 비슷해요. 한쪽이 너무 많으면 모델이 많은 쪽으로만 답하게 되기 때문에 이 비율을 확인했어요.</p>
+
+    <h3 class="sub">데이터를 다듬은 순서</h3>
+    <ol class="pipe">
+      <li><i>1</i><b>정제된 1,188통 고르기</b><span>중복 녹음과 따로 떼어 둔 시험용 통화 229통 제외</span></li>
+      <li><i>2</i><b>빈 문장 확인</b><span>내용이 빈 통화는 0건이라 그대로 사용</span></li>
+      <li><i>3</i><b>숫자 가리기</b><span>계좌·전화번호일 수 있는 숫자를 모두 '숫자'로 바꿈</span></li>
+      <li><i>4</i><b>기호 정리</b><span>한글이 아닌 문자와 특수기호 제거</span></li>
+      <li><i>5</i><b>단어로 나누기</b><span>띄어쓰기로 자르고 끝에 붙은 조사(은·는·을·를 등)와 "네, 그냥" 같은 말 제거</span></li>
+      <li><i>6</i><b>숫자 표로 바꾸기</b><span>5통 이상에 나온 단어 5,269개로 '단어가 있다/없다' 표 만들기</span></li>
+    </ol>
+    <p class="src">데이터 출처: 공공데이터포털(경찰청), KorCCVi(숭실대 데이터베이스 연구실 공개, 원자료 금융감독원 보이스피싱 지킴이·AI Hub). 통화 원문은 이 사이트에 싣지 않고 분석 결과만 보여 줘요.</p>
+  </div>
+</section>
+
+<section class="block story" id="find" data-view="find" hidden>
+  <div class="wrap narrow">
+    <p class="kicker">이렇게 판단해요 · 3</p>
+    <h2 class="st">데이터에서 찾은 것</h2>
+
+    <div class="finding">
+      <span class="fno">발견 1</span>
+      <h3>사기 건수는 비슷한데 한 건당 피해가 3.6배 커졌어요</h3>
+      <p>2019년과 2024년의 사기 건수 차이는 12%뿐이에요. 그런데 한 건당 평균 피해액은 93만 원에서 332만 원으로 늘었어요. 비싼 물건을 노리는 사기가 늘었다는 뜻이에요.</p>
+      <figure class="chart">
+        <figcaption><b>한 건당 평균 피해액</b><span>단위: 만 원 · 피해액 ÷ 발생 건수로 계산</span></figcaption>
+        <div class="chart-box" id="chPer"></div>
+      </figure>
+    </div>
+
+    <div class="finding">
+      <span class="fno">발견 2</span>
+      <h3>사기 통화에만 나오는 말이 따로 있어요</h3>
+      <p>사기 통화의 54%에 '통장'이, 42%에 '사건'이 나왔지만 정상 통화에서는 거의 나오지 않았어요. 수사기관이나 은행을 사칭하며 통장, 사건, 녹취, 유출 같은 말로 겁을 주는 수법이에요.</p>
+      <figure class="chart">
+        <figcaption><b>사기 통화를 가장 잘 가르는 단어 10개</b><span>그 단어가 나온 통화의 비율</span></figcaption>
+        <div class="legend"><span><i style="background:#C2541A"></i>사기 통화 548건</span><span><i style="background:#9AA7B2"></i>정상 통화 640건</span></div>
+        <div class="chart-box" id="chWords"></div>
+      </figure>
+    </div>
+
+    <div class="finding">
+      <span class="fno">발견 3</span>
+      <h3>서두르게 만드는 말도 사기 통화에 더 많아요</h3>
+      <p>사기범이 "지금, 오늘, 먼저, 일단"처럼 조급하게 만드는 말을 많이 쓴다는 연구가 있어요. 우리 데이터로 확인해 보니 '일단'은 사기 통화의 43%, 정상 통화의 21%에 나와 두 배 차이가 났어요. '빨리'도 2배 넘게 많았어요. 이 결과를 거래 위험도 검사의 '입금 재촉' 신호에 썼어요.</p>
+      <figure class="chart">
+        <figcaption><b>재촉하는 말이 나온 통화의 비율</b><span>단위: %</span></figcaption>
+        <div class="legend"><span><i style="background:#C2541A"></i>사기 통화</span><span><i style="background:#9AA7B2"></i>정상 통화</span></div>
+        <div class="chart-box" id="chUrgent"></div>
+      </figure>
+    </div>
+
+    <div class="finding">
+      <span class="fno">발견 4</span>
+      <h3>사기 수법은 계속 바뀌어요</h3>
+      <p>보이스피싱 중 대출을 미끼로 한 사기는 2019년 30,448건에서 2025년 10,037건으로 줄었어요. 대신 기관을 사칭하는 수법이 늘었어요. 그래서 정해진 문장만 찾지 않고, 재촉이나 선입금 요구 같은 행동 패턴을 찾도록 만들었어요.</p>
+    </div>
+
+    <div class="card link-card">
+      <b>이 발견을 이렇게 썼어요</b>
+      <span>찾아낸 단어와 패턴을 <a href="#signals">사기 신호 8가지</a>로 정리해서 <a href="#check">거래 위험도 검사</a>에 넣었어요.</span>
+    </div>
+    <p class="src">출처: 경찰청 자료(파이낸셜뉴스 보도 인용), KorCCVi 통화 1,188건 직접 분석, 경찰청 보이스피싱 현황(공공데이터포털), 한국인터넷기업협회 연구(헤럴드경제 2026.4.5 보도)</p>
+  </div>
+</section>
+
+<section class="block story" id="model" data-view="model" hidden>
+  <div class="wrap narrow">
+    <p class="kicker">이렇게 판단해요 · 4</p>
+    <h2 class="st">어떤 모델로, 얼마나 정확하게 판단하나요</h2>
+
+    <h3 class="sub">판단 과정</h3>
+    <ol class="flow">
+      <li><b>판매자 메시지</b><span>입력</span></li>
+      <li><b>다듬기</b><span>단어로 나누기</span></li>
+      <li><b>숫자 표</b><span>단어 빈도</span></li>
+      <li><b>모델</b><span>사기일 확률 계산</span></li>
+      <li class="end"><b>위험도 4단계</b><span>이유와 함께 표시</span></li>
+    </ol>
+
+    <h3 class="sub">세 가지 모델 비교</h3>
+    <p class="hint">1,188통을 10묶음으로 나눠, 9묶음으로 배우고 나머지 1묶음으로 시험하는 일을 10번 반복했어요(10겹 교차검증). 같은 사건의 통화는 같은 묶음에 넣어서 시험 문제가 미리 새지 않게 했어요.</p>
+    <div class="tbl-scroll">
+      <table class="dtable mtable" id="mTable">
+        <thead><tr><th scope="col">모델</th><th scope="col">정확도</th><th scope="col">AUC</th><th scope="col">F1</th><th scope="col">판단 이유 설명</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="why-pick">
+      <b>모델을 고른 기준</b>
+      <ol>
+        <li><b>AUC가 높은가</b> · 사기와 정상을 얼마나 잘 가르는지 보여 주는 점수(1에 가까울수록 좋음)</li>
+        <li><b>판단 이유를 설명할 수 있는가</b> · 어떤 단어 때문에 위험한지 사용자에게 보여 줄 수 있어야 해요</li>
+        <li><b>사기를 놓치는 경우가 적은가</b> · 사기를 정상으로 판단하는 실수가 가장 위험해요</li>
+      </ol>
+      <p id="pickedLine" class="picked"></p>
+    </div>
+
+    <h3 class="sub">모델이 중요하게 본 단어</h3>
+    <div class="wpair">
+      <div><b>사기 쪽으로 판단한 단어</b><div class="chips2 bad" id="lrPos"></div></div>
+      <div><b>정상 쪽으로 판단한 단어</b><div class="chips2 good" id="lrNeg"></div></div>
+    </div>
+
+    <h3 class="sub">맞힌 것과 틀린 것 (혼동 행렬)</h3>
+    <div class="cm">
+      <div class="cm-h"></div><div class="cm-h">사기라고 판단</div><div class="cm-h">정상이라고 판단</div>
+      <div class="cm-r">실제 사기</div>
+      <div class="cm-c good"><b id="cmTP">—</b><span>사기를 잡아냄</span></div>
+      <div class="cm-c bad"><b id="cmFN">—</b><span>사기를 놓침 · 가장 위험</span></div>
+      <div class="cm-r">실제 정상</div>
+      <div class="cm-c warn"><b id="cmFP">—</b><span>정상을 의심함</span></div>
+      <div class="cm-c good"><b id="cmTN">—</b><span>정상을 정상으로</span></div>
+    </div>
+    <p class="hint">사기 통화 548건 중 540건을 잡았고 8건을 놓쳤어요. 정상 통화를 사기로 잘못 본 경우는 없었어요.</p>
+
+    <div class="card warn-card">
+      <h3>점수가 이렇게 높은 이유도 따져 봤어요</h3>
+      <ul class="plain">
+        <li><b>두 쪽의 대화 주제가 많이 달라요.</b> 사기 통화는 수사·통장 이야기, 정상 통화는 교재·회원 문의 같은 상담이에요. 그래서 '감사합니다', '회원님' 같은 말만으로도 정상을 쉽게 알아봐요.</li>
+        <li><b>그래서 실제보다 쉬운 시험일 수 있어요.</b> 정상 대화에 은행·대출 상담이 섞이면 점수는 떨어질 거예요.</li>
+      </ul>
+    </div>
+
+    <h3 class="sub">중고거래 메시지에도 통할까?</h3>
+    <p class="hint">통화로 배운 모델에 거래 위험도 검사의 예시 메시지 3개를 넣어 사기일 확률을 계산해 봤어요.</p>
+    <figure class="chart">
+      <figcaption><b>통화로 배운 모델이 계산한 사기 확률</b><span>단위: % · 50%를 넘으면 사기로 판단</span></figcaption>
+      <div class="chart-box" id="chTransfer"></div>
+    </figure>
+    <div class="card">
+      <h3>결과: 그대로는 쓸 수 없었어요</h3>
+      <p style="margin:0">세 메시지 모두 50%를 넘지 못해 사기 의심 메시지도 놓쳤어요. 통화에서 배운 단어(통장, 사건, 수사)가 중고거래 문장에는 거의 나오지 않기 때문이에요. 그래서 거래 위험도 검사는 모델을 그대로 쓰지 않고, 데이터에서 확인한 <b>행동 패턴</b>(입금 재촉, 선입금 요구, 안전결제 거부 등)을 신호로 삼아 판단해요.</p>
+    </div>
+
+    <div class="card">
+      <b>틀릴 수 있다는 걸 이렇게 보완했어요</b>
+      <ul class="plain">
+        <li>결과만 보여 주지 않고 <b>위험하다고 본 이유와 단어</b>를 함께 보여 줘요.</li>
+        <li>결과는 <b>참고 자료</b>라고 알리고, 최종 판단은 사용자가 내려요.</li>
+        <li>점수가 애매하면 '주의' 단계로 안내해 <b>계좌 조회를 한 번 더</b> 하게 해요.</li>
+      </ul>
+    </div>
+    <p class="src" id="modelNote"></p>
+  </div>
+</section>
+
+<section class="block story" id="conclude" data-view="conclude" hidden>
+  <div class="wrap narrow">
+    <p class="kicker">이렇게 판단해요 · 5</p>
+    <h2 class="st">결론과 한계</h2>
+    <div class="concl">
+      <div class="cbox ok"><h3>알게 된 것</h3>
+        <ul class="plain">
+          <li>중고 직거래 사기는 2024년 10만 건을 넘었고, 한 건당 피해는 5년 사이 3.6배 커졌어요.</li>
+          <li>통화 1,188건으로 만든 로지스틱 회귀 모델은 99.3%를 맞혔어요. 통장·사건·수사 같은 단어와 "일단, 빨리" 같은 재촉하는 말이 사기 통화에 훨씬 많았어요.</li>
+          <li>이 패턴을 쓰면 신고 이력이 없는 계좌의 거래도 위험도를 미리 알려 줄 수 있어요.</li>
+        </ul>
+      </div>
+      <div class="cbox lim"><h3>아직 부족한 점</h3>
+        <ul class="plain">
+          <li>중고거래 대화 데이터가 공개되어 있지 않아 보이스피싱 통화로 학습했어요. 시험해 보니 이 모델은 중고거래 메시지를 제대로 가려내지 못했어요.</li><li>정상 통화가 상담 위주라 실제보다 쉬운 시험이었을 수 있어요.</li>
+          <li>링크는 주소 모양만 보고 판단해요. 알려진 사기 사이트 목록과는 아직 대조하지 않아요.</li>
+          <li>새로운 수법이 나오면 데이터를 다시 모아 학습해야 해요.</li>
+        </ul>
+      </div>
+      <div class="cbox next"><h3>앞으로 할 일</h3>
+        <ul class="plain">
+          <li>사기 신고 데이터베이스와 연결해 계좌를 바로 조회하기</li>
+          <li>실제 중고거래 대화를 모아 다시 학습하기</li>
+          <li>사진(신분증, 인증 사진) 조작 여부 확인 기능</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block lc" id="link" data-view="link" hidden>
+  <div class="wrap lc-wrap">
+    <div class="lc-head">
+      <h1>이 링크, 눌러도 될까요?</h1>
+      <p>판매자가 보낸 링크를 누르기 전에 붙여 넣어 보세요. 진짜 주소가 어디인지, 왜 위험한지 알려 드려요.</p>
+    </div>
+    <form class="lc-form" id="lcForm">
+      <label for="lcIn" class="sr">검사할 링크</label>
+      <div class="urlbox big">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"></path><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path></svg>
+        <input id="lcIn" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="예: http://bunjang-safe-pay.xyz/order">
+      </div>
+      <button type="submit" class="btn primary lc-go">검사하기</button>
+    </form>
+    <div class="row lc-ex">
+      <span class="hint">예시:</span>
+      <button type="button" class="btn small" data-lc="http://bunjang-safe-pay.xyz/order/2931">흉내 낸 결제 링크</button>
+      <button type="button" class="btn small" data-lc="bit.ly/3xK9pQz">줄인 주소</button>
+      <button type="button" class="btn small" data-lc="https://m.bunjang.co.kr/products/12345">공식 사이트</button>
+    </div>
+    <p class="hint lc-priv">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;vertical-align:-3px"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+      주소는 이 화면 안에서만 검사해요. 어디에도 보내거나 저장하지 않고, 링크를 열어 보지도 않아요.
+    </p>
+    <div id="lcOut" aria-live="polite"></div>
+  </div>
+</section>
+
+<section class="block" id="compare" data-view="conclude" hidden>
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>다른 링크 검사기와 다른 점</h2>
+      <p>보통의 링크 검사기는 주소 하나가 위험한지만 알려 줘요. 우리는 중고거래 한 건 전체를 보고, 그다음 할 일까지 알려 줘요.</p>
+    </div>
+    <div class="cmp-scroll">
+      <table class="cmp">
+        <thead><tr><th scope="col">비교 항목</th><th scope="col">일반 링크 검사기</th><th scope="col" class="us">사기꾼을 변기에 넣고서 내려</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">무엇을 검사하나요</th><td>링크 주소 하나</td><td class="us"><b>링크 + 판매자 메시지 + 계좌 조회 결과 + 상황</b>을 함께</td></tr>
+          <tr><th scope="row">왜 위험한지</th><td>안전 / 위험 결과 위주</td><td class="us"><b>이유를 하나씩</b> 설명하고 메시지 속 위험 표현에 형광펜 표시</td></tr>
+          <tr><th scope="row">주소 읽는 법</th><td>따로 알려 주지 않음</td><td class="us"><b>진짜 주소 위치를 색으로 표시</b>해서 스스로 구별하는 법을 익힘</td></tr>
+          <tr><th scope="row">국내 거래 맞춤</th><td>해외 유명 브랜드 위주</td><td class="us"><b>번개장터·당근·중고나라</b>를 흉내 낸 주소를 잡아냄</td></tr>
+          <tr><th scope="row">결과를 본 다음</th><td>유료 보안 프로그램 안내</td><td class="us"><b>내 상황에 맞는 공공기관</b>(112, 경찰청, 금감원 등)으로 바로 연결</td></tr>
+          <tr><th scope="row">개인정보</th><td>주소를 서버로 보내 검사, 약관 동의 필요</td><td class="us"><b>내 화면 안에서만</b> 분석하고 저장하지 않음</td></tr>
+          <tr class="weak"><th scope="row">아직 부족한 점</th><td>알려진 사기 사이트 목록과 대조</td><td class="us">목록 대조는 아직 없음. <b>주소 모양과 대화 패턴</b>으로만 판단</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="signals" data-view="signals" hidden>
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>자주 보이는 사기 신호 8가지</h2>
+      <p>데이터에서 찾은 사기 대화의 공통 패턴이에요. 이런 표현이 보이면 위험 점수가 올라가요.</p>
+    </div>
+    <div class="signals" id="sigGrid"></div>
+  </div>
+</section>
+
+<section class="block help" id="help" data-view="help" hidden>
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>혼자 고민하지 말고 도움을 받으세요</h2>
+      <p>내 상황을 누르면 어디에 먼저 연락해야 하는지 순서대로 알려 드려요.</p>
+    </div>
+    <div class="situ">
+      <h3 class="situ-q">지금 내 상황은?</h3>
+      <div class="situ-list" id="situList" role="group" aria-label="내 상황 고르기"></div>
+      <div class="answer" id="answer" aria-live="polite"></div>
+    </div>
+
+  </div>
+</section>
+
+<section class="block help" id="contacts" data-view="contacts" hidden>
+  <div class="wrap">
+    <div class="sec-head"><h2>기관 연락처</h2><p>사기 피해를 신고하거나 상담할 수 있는 공공기관이에요.</p></div>
+    <div class="help-grid">
+      <a class="org em" href="tel:112">
+        <span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"></path></svg></span>
+        <div><span class="who">경찰청 · 전기통신금융사기 통합신고대응센터</span><span class="num">112</span><span class="what">이미 돈을 보냈거나 지금 피해가 생기고 있을 때. 신고와 지급정지를 한 번에 도와줘요.</span><span class="go">전화 걸기</span></div>
+      </a>
+      <a class="org em" href="https://ecrm.police.go.kr" target="_blank" rel="noopener">
+        <span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M14 3v5h5M9 13h7M9 17h5"></path></svg></span>
+        <div><span class="who">경찰청</span><b>사이버범죄 신고시스템 (ECRM)</b><span class="what">중고거래 사기를 온라인으로 신고해요. 대화 캡처와 이체 내역을 함께 올리세요.</span><span class="go">사이트로 가기 ↗</span></div>
+      </a>
+      <a class="org" href="https://ecrm.police.go.kr" target="_blank" rel="noopener">
+        <span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg></span>
+        <div><span class="who">경찰청</span><b>사기 의심 계좌·전화번호 조회</b><span class="what">돈을 보내기 전에 상대 계좌나 번호가 신고된 적 있는지 확인해요.</span><span class="go">조회하러 가기 ↗</span></div>
+      </a>
+      <a class="org" href="https://www.fss.or.kr" target="_blank" rel="noopener">
+        <span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"></path></svg></span>
+        <div><span class="who">금융감독원 · 전화 1332</span><b>금융감독원 (보이스피싱지킴이)</b><span class="what">피해금 환급과 계좌 지급정지 절차를 상담해요.</span><span class="go">사이트로 가기 ↗</span></div>
+      </a>
+      <a class="org" href="https://www.kisa.or.kr" target="_blank" rel="noopener">
+        <span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"></rect><path d="M10 18h4M9.5 9.5l5 5M14.5 9.5l-5 5"></path></svg></span>
+        <div><span class="who">한국인터넷진흥원 · 전화 118</span><b>한국인터넷진흥원 (KISA)</b><span class="what">수상한 링크를 눌렀거나 앱을 설치했을 때 상담받아요.</span><span class="go">사이트로 가기 ↗</span></div>
+      </a>
+      <a class="org" href="https://www.ccn.go.kr" target="_blank" rel="noopener">
+        <span class="ic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path><path d="M8 9h8M8 12h5"></path></svg></span>
+        <div><span class="who">한국소비자원 · 전화 1372</span><b>1372 소비자상담센터</b><span class="what">쇼핑몰 환불 거부나 가짜 쇼핑몰처럼 소비자 피해를 상담해요.</span><span class="go">사이트로 가기 ↗</span></div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="block help" id="after" data-view="after" hidden>
+  <div class="wrap">
+    <div class="after" style="margin-top:0">
+      <div class="sec-head" style="margin-bottom:8px"><h2>이미 입금했다면 이 순서로 움직이세요</h2><p>빨리 움직일수록 돈을 돌려받을 가능성이 커져요.</p></div>
+      <ol class="timeline">
+        <li><span class="when">지금 바로</span><b>지급정지 요청</b><span>112나 송금한 은행 고객센터에 전화해 상대 계좌를 묶어 달라고 하세요.</span></li>
+        <li><span class="when">오늘 안에</span><b>증거 모으고 신고</b><span>대화, 판매 글, 이체 내역을 캡처해서 ECRM에 신고하세요.</span></li>
+        <li><span class="when">3영업일 안에</span><b>확인원 제출</b><span>경찰서에서 사건사고사실확인원을 받아 송금한 은행에 내세요.</span></li>
+      </ol>
+      <div class="row" style="margin-top:8px">
+        <a class="btn" href="tel:112" style="background:#FF8A5B;border-color:#FF8A5B;color:#12202B">112 전화하기</a>
+        <a class="btn" href="https://ecrm.police.go.kr" target="_blank" rel="noopener">경찰청 사이버범죄 신고 ↗</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>분석 결과는 참고 자료예요. 정상 거래를 위험하다고 하거나 사기를 놓칠 수 있어요. 입력한 내용은 저장하지 않아요.</span>
+    <a href="#why">이 서비스가 판단하는 방법 보기</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var ICON = {
+    rush:'<circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path>',
+    prepay:'<rect x="3" y="6" width="18" height="12" rx="2"></rect><circle cx="12" cy="12" r="2.5"></circle><path d="M6 9v.01M18 15v.01"></path>',
+    nosafe:'<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"></path><path d="M9.5 9.5l5 5M14.5 9.5l-5 5"></path>',
+    link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"></path><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path>',
+    nomeet:'<path d="M3 7l9-4 9 4v10l-9 4-9-4z"></path><path d="M3 7l9 4 9-4M12 11v10"></path>',
+    trust:'<rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="9" cy="11" r="2"></circle><path d="M6 16c.6-1.5 1.7-2 3-2s2.4.5 3 2M14 10h4M14 14h3"></path>',
+    cheap:'<path d="M3 12V4h8l10 10-8 8z"></path><circle cx="7.5" cy="7.5" r="1.5"></circle>',
+    info:'<rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path>',
+    bank:'<path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"></path>',
+    check:'<circle cx="12" cy="12" r="9"></circle><path d="M8 12.5l3 3 5-6"></path>',
+    warn:'<circle cx="12" cy="12" r="9"></circle><path d="M12 7v6M12 16.5v.01"></path>',
+    tri:'<path d="M12 3l10 18H2z"></path><path d="M12 10v5M12 18v.01"></path>',
+    stop:'<path d="M8 2h8l6 6v8l-6 6H8l-6-6V8z"></path><path d="M12 7v6M12 16.5v.01"></path>'
+  };
+  function svg(name){ return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+ICON[name]+'</svg>'; }
+
+  var SIGNALS = [
+    {id:'rush',   w:22, name:'입금을 재촉해요',          chip:'빨리 입금하라고 재촉했다', ex:'10분 안에 입금하셔야 해요', why:'급하게 만들어서 생각할 시간을 빼앗아요.',
+      re:/(지금\s?바로|바로\s?입금|빨리|서둘|오늘까지|오늘\s?안에|\d+\s?분\s?안에|급하게|선착순)/g},
+    {id:'prepay', w:22, name:'먼저 돈을 보내라고 해요',  chip:'물건보다 돈을 먼저 보내라고 했다', ex:'선입금 확인되면 바로 보내요', why:'돈만 받고 연락을 끊는 가장 흔한 수법이에요.',
+      re:/(선입금|먼저\s?입금|입금\s?먼저|먼저\s?보내\s?주|입금(이)?\s?확인되면|계약금)/g},
+    {id:'nosafe', w:25, name:'안전결제를 피해요',        chip:'안전결제를 거절했다', ex:'안전결제는 수수료 때문에 안 돼요', why:'안전결제를 쓰면 돈을 떼먹을 수 없기 때문이에요.',
+      re:/(안전\s?결제(는|가)?\s?(안\s?돼|안되|불가|어려|말고|싫)|계좌\s?이체로만|계좌로만|수수료\s?때문)/g},
+    {id:'link',   w:22, name:'다른 링크·메신저로 옮겨요', chip:'다른 링크나 메신저로 옮기자고 했다', ex:'이 링크로 들어가서 결제하세요', why:'가짜 결제 페이지로 돈이나 정보를 빼가요.',
+      re:/(https?:\/\/\S+|www\.\S+|링크|카톡\s?아이디|카카오톡|오픈\s?채팅|텔레그램)/g},
+    {id:'nomeet', w:12, name:'직접 만나기를 피해요',      chip:'직거래를 거절했다', ex:'군인이라 택배로만 가능해요', why:'얼굴이 드러나지 않게 거래하려는 신호예요.',
+      re:/(직거래(는|가)?\s?(어려|안\s?돼|안되|불가|힘들)|택배로만|택배만|군인이라|출장\s?중)/g},
+    {id:'trust',  w:12, name:'신분증으로 믿게 하려 해요', chip:'신분증 사진을 보내며 믿으라고 했다', ex:'신분증 보내드릴 테니 믿고 입금하세요', why:'신분증 사진은 쉽게 도용되거나 위조돼요.',
+      re:/(신분증|믿고\s?입금|믿으셔도|사기\s?아니)/g},
+    {id:'cheap',  w:12, name:'가격이 지나치게 싸요',      chip:'시세보다 너무 쌌다', ex:'급처라 반값에 드려요', why:'싼 가격으로 서두르게 만드는 미끼예요.',
+      re:/(반값|반\s?가격|최저가|급처|시세보다)/g},
+    {id:'info',   w:25, name:'개인정보를 요구해요',       chip:'인증번호나 비밀번호를 물어봤다', ex:'인증번호 6자리만 알려주세요', why:'거래에는 인증번호나 비밀번호가 필요 없어요.',
+      re:/(인증\s?번호|비밀\s?번호|OTP|주민(등록)?\s?번호|보안\s?카드)/gi}
+  ];
+  var SAFE = [/안전\s?결제(로|도)?\s?(진행|가능|괜찮|할게|해요|돼요)/g, /직거래\s?(가능|해요|할게)/g, /만나서/g, /직접\s?보고/g];
+
+  var LEVELS = [
+    {name:'안전',     color:'var(--safe)',    bar:'#1B5FD9', icon:'check',
+      todo:['그래도 안전결제나 직거래로 거래하세요.','물건을 받기 전에 전액을 보내지 마세요.','계좌 조회를 안 했다면 한 번 더 확인하세요.']},
+    {name:'주의',     color:'var(--caution)', bar:'#B8740F', icon:'warn',
+      todo:['경찰청에서 상대 계좌와 전화번호를 조회하세요.','안전결제를 요청해 보고 반응을 살피세요.','대화 내용을 캡처해 두세요.']},
+    {name:'위험',     color:'var(--danger)',  bar:'#B84A0C', icon:'tri',
+      todo:['입금하지 마세요.','받은 링크는 열지 마세요.','거래 플랫폼에 판매자를 신고하세요.']},
+    {name:'매우 위험', color:'var(--severe)', bar:'#7A1B05', icon:'stop',
+      todo:['거래를 멈추고 더 이상 답장하지 마세요.','이미 입금했다면 바로 112나 은행에 지급정지를 요청하세요.','대화와 이체 내역을 캡처해 ECRM에 신고하세요.']}
+  ];
+
+  var EX = {
+    scam:'아이패드 프로 반값에 팝니다. 다른 분도 연락 와서 10분 안에 입금하셔야 해요. 안전결제는 수수료 때문에 안 돼요. 군인이라 직거래가 힘들어서 택배로만 보내드려요. 이 링크로 들어가서 결제해 주세요 http://safe-pay-kr.xyz 신분증 사진 보내드릴 테니 믿고 입금하세요.',
+    mid:'콘서트 티켓 양도해요. 오늘까지만 이 가격이에요. 직거래는 어렵고 택배로 보내드려요. 카톡 아이디 알려드릴게요. 안전결제 가능해요.',
+    ok:'에어팟 프로 판매해요. 박스랑 영수증 다 있어요. 주말에 역 앞에서 직거래 가능하고, 안전결제도 돼요. 천천히 생각해 보시고 연락 주세요.'
+  };
+
+  var $ = function(id){ return document.getElementById(id); };
+  var msg = $('msg'), chipsEl = $('chips');
+  var picked = {};
+
+  function esc(s){ return s.replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+  // 상황 체크 버튼
+  SIGNALS.forEach(function(s){
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.id = 'chip-'+s.id;
+    b.setAttribute('aria-pressed','false');
+    b.innerHTML = svg(s.id) + '<span>'+s.chip+'</span><span class="box" aria-hidden="true"></span>';
+    b.addEventListener('click', function(){
+      picked[s.id] = !picked[s.id];
+      b.setAttribute('aria-pressed', picked[s.id] ? 'true':'false');
+      run();
+    });
+    chipsEl.appendChild(b);
+  });
+
+  // 위험 신호 카드
+  $('sigGrid').innerHTML = SIGNALS.map(function(s){
+    return '<article class="sig"><span class="ic">'+svg(s.id)+'</span><h3>'+s.name+'</h3><q>'+esc(s.ex)+'</q><p class="hint">'+s.why+'</p></article>';
+  }).join('');
+
+  function highlight(text){
+    var ranges = [];
+    SIGNALS.forEach(function(s){
+      var m, re = new RegExp(s.re.source, s.re.flags);
+      while((m = re.exec(text)) !== null){
+        if(m[0].length === 0){ re.lastIndex++; continue; }
+        ranges.push([m.index, m.index + m[0].length, s.name]);
+      }
+    });
+    ranges.sort(function(a,b){ return a[0]-b[0] || b[1]-a[1]; });
+    var out = '', pos = 0;
+    ranges.forEach(function(r){
+      if(r[0] < pos) return;
+      out += esc(text.slice(pos, r[0])) + '<mark title="'+esc(r[2])+'">' + esc(text.slice(r[0], r[1])) + '</mark>';
+      pos = r[1];
+    });
+    return out + esc(text.slice(pos));
+  }
+
+  // 링크 검사
+  var OFFICIAL = ['bunjang.co.kr','daangn.com','joongna.com','naver.com','kakao.com','toss.im','coupang.com','11st.co.kr','gmarket.co.kr','police.go.kr','go.kr'];
+  var SHORT = ['bit.ly','han.gl','url.kr','me2.do','vo.la','t.ly','tinyurl.com','goo.gl','buly.kr','c11.kr','is.gd','cutt.ly'];
+  var BADTLD = ['xyz','top','shop','site','online','click','icu','live','cc','info','buzz','vip','link','sbs','store','cfd'];
+  var BRAND = ['bunjang','bungae','daangn','danggeun','karrot','joongna','junggo','naver','kakao','toss','police','escrow','pay','safe','secure','bank'];
+  var urlIn = $('urlIn');
+  function endsWithDomain(host, d){ return host === d || host.slice(-(d.length+1)) === '.'+d; }
+  function checkUrl(raw){
+    var u; try { u = new URL(/^https?:\/\//i.test(raw) ? raw : 'http://' + raw); } catch(e){ return null; }
+    var host = u.hostname.toLowerCase().replace(/^www\./, '');
+    if(!host || host.indexOf('.') < 0) return null;
+    var issues = [], w = 0;
+    var official = OFFICIAL.some(function(d){ return endsWithDomain(host, d); });
+    if(official) return {host:host, issues:[], w:0, official:true};
+    if(/^\d{1,3}(\.\d{1,3}){3}$/.test(host)){ issues.push('사이트 이름 대신 숫자(IP) 주소를 써요'); w += 30; }
+    if(SHORT.some(function(d){ return endsWithDomain(host, d); })){ issues.push('짧게 줄인 주소라 진짜 목적지가 안 보여요'); w += 15; }
+    var tld = host.split('.').pop();
+    if(BADTLD.indexOf(tld) >= 0){ issues.push('.' + tld + ' 주소는 사기 사이트에 자주 쓰여요'); w += 15; }
+    var hit = BRAND.filter(function(k){ return host.indexOf(k) >= 0; });
+    if(hit.length){ issues.push('"' + hit[0] + '" 같은 믿을 만한 단어를 넣었지만 공식 사이트가 아니에요'); w += 25; }
+    if(u.protocol === 'http:' && /^https?:\/\//i.test(raw)){ issues.push('보안 연결(https)이 아니에요'); w += 5; }
+    if((host.match(/-/g) || []).length >= 2){ issues.push('하이픈(-)이 많은 주소예요'); w += 5; }
+    return {host:host, issues:issues, w:w, official:false};
+  }
+  function collectUrls(text){
+    var list = (urlIn.value.trim() ? urlIn.value.trim().split(/\s+/) : []);
+    var m = text.match(/(https?:\/\/[^\s]+|www\.[^\s]+)/gi) || [];
+    var seen = {}, out = [];
+    list.concat(m).forEach(function(r){
+      r = r.replace(/[)\].,!?'"]+$/, '');
+      var c = checkUrl(r); if(!c || seen[c.host]) return;
+      seen[c.host] = 1; out.push(c);
+    });
+    return out;
+  }
+
+  function run(){
+    var text = msg.value.trim();
+    var urls = collectUrls(text);
+    var acc = (document.querySelector('input[name="acc"]:checked') || {}).value || 'unk';
+    var found = [], score = 0;
+
+    if(acc === 'yes'){ score += 45; found.push({icon:'bank', name:'신고 이력이 있는 계좌예요', src:'경찰청 조회 결과'}); }
+    SIGNALS.forEach(function(s){
+      var inText = text && new RegExp(s.re.source, s.re.flags).test(text);
+      if(inText || picked[s.id]){
+        score += s.w;
+        found.push({icon:s.id, name:s.name, src: inText ? '메시지에서 발견' : '직접 선택'});
+      }
+    });
+    var urlScore = Math.min(35, urls.reduce(function(m, u){ return Math.max(m, u.w); }, 0));
+    if(urlScore >= 15){ score += urlScore; found.push({icon:'link', name:'수상한 링크가 있어요', src:'링크 검사'}); }
+    else if(urlScore > 0){ score += urlScore; }
+    var safeHits = SAFE.filter(function(r){ return text && new RegExp(r.source, r.flags).test(text); }).length;
+    score = Math.max(0, Math.min(100, score - safeHits * 12));
+
+    var hasInput = text || urls.length || acc !== 'unk' || Object.keys(picked).some(function(k){ return picked[k]; });
+    var li = score < 25 ? 0 : score < 50 ? 1 : score < 75 ? 2 : 3;
+    var L = LEVELS[li];
+
+    $('needle').style.transform = 'rotate(' + (-90 + score * 1.8) + 'deg)';
+    $('level').innerHTML = hasInput ? svg(L.icon) + L.name : '<span style="font-size:28px;color:var(--muted)">입력을 기다려요</span>';
+    $('level').style.color = L.color;
+    $('score').textContent = score;
+
+    Array.prototype.forEach.call($('ladder').children, function(d, i){
+      d.className = (hasInput && i === li) ? 'on' : '';
+      d.style.background = (hasInput && i === li) ? LEVELS[i].bar : '';
+    });
+
+    if(!hasInput){
+      $('summary').textContent = '왼쪽에 메시지를 붙여 넣거나 예시 버튼을 눌러 보세요.';
+    } else if(found.length){
+      $('summary').textContent = '위험 신호 ' + found.length + '개를 찾았어요.' + (safeHits ? ' 안전한 신호도 ' + safeHits + '개 있어서 점수를 낮췄어요.' : '');
+    } else {
+      $('summary').textContent = '뚜렷한 위험 신호를 찾지 못했어요. 그래도 아래 내용을 지켜 주세요.';
+    }
+
+    var list = found.map(function(f){
+      return '<li><span class="ic">'+svg(f.icon)+'</span><div><b>'+f.name+'</b><span>'+f.src+'</span></div></li>';
+    });
+    if(hasInput && acc === 'no') list.push('<li class="ok"><span class="ic">'+svg('bank')+'</span><div><b>신고 이력이 없는 계좌예요</b><span>신고가 없어도 안전하다는 뜻은 아니에요</span></div></li>');
+    if(hasInput && acc === 'unk') list.push('<li class="ok"><span class="ic">'+svg('bank')+'</span><div><b>계좌 조회를 아직 안 했어요</b><span>1번의 경찰청 조회 버튼으로 확인해 보세요</span></div></li>');
+    $('found').innerHTML = list.length ? list.join('') : '<li class="ok"><span class="ic">'+svg('check')+'</span><div><b>발견한 위험 신호가 없어요</b></div></li>';
+
+    $('urlBlock').hidden = !urls.length;
+    $('links').innerHTML = urls.map(function(u){
+      var b = u.official ? '<span class="badge good">공식 사이트</span>'
+            : u.w >= 25 ? '<span class="badge bad">위험한 링크</span>'
+            : u.w > 0 ? '<span class="badge warn">주의</span>'
+            : '<span class="badge good">특이점 없음</span>';
+      var why = u.official ? '<ul><li>알려진 공식 주소예요. 그래도 주소 철자를 한 번 더 확인하세요.</li></ul>'
+              : u.issues.length ? '<ul>' + u.issues.map(function(i){ return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>'
+              : '<ul><li>눈에 띄는 문제는 없지만, 처음 보는 사이트에서는 결제하지 마세요.</li></ul>';
+      return '<li><div class="top"><code>' + esc(u.host) + '</code>' + b + '</div>' + why + '</li>';
+    }).join('');
+
+    $('msgBlock').hidden = !text;
+    $('msgview').innerHTML = text ? highlight(text) : '';
+
+    $('todo').innerHTML = L.todo.map(function(t){ return '<li>'+t+'</li>'; }).join('');
+
+    $('urgentBox').innerHTML = (hasInput && li >= 2)
+      ? '<div class="urgent"><p>입금하기 전에 멈추세요. 도움이 필요하면 바로 연락하세요.</p><div class="row">'
+        + '<a class="btn" href="tel:112">112 전화하기</a>'
+        + '<a class="btn" href="https://ecrm.police.go.kr" target="_blank" rel="noopener">경찰청 사이버범죄 신고 ↗</a>'
+        + '<a class="btn" href="#help">도움받을 곳 더 보기</a></div></div>'
+      : '';
+  }
+
+  document.querySelectorAll('[data-ex]').forEach(function(b){
+    b.addEventListener('click', function(){ msg.value = EX[b.getAttribute('data-ex')]; run(); });
+  });
+  $('clear').addEventListener('click', function(){
+    msg.value = ''; urlIn.value = ''; picked = {};
+    document.querySelectorAll('.chip').forEach(function(c){ c.setAttribute('aria-pressed','false'); });
+    $('acc-unk').checked = true; run(); msg.focus();
+  });
+  msg.addEventListener('input', run);
+  urlIn.addEventListener('input', run);
+  document.querySelectorAll('input[name="acc"]').forEach(function(r){ r.addEventListener('change', run); });
+  function showResult(on){
+    $('form').hidden = on; $('intro').hidden = on; $('result').hidden = !on;
+    window.scrollTo(0, 0);
+    if(on) $('result').focus({preventScroll:true}); else msg.focus({preventScroll:true});
+  }
+  $('form').addEventListener('submit', function(e){ e.preventDefault(); run(); showResult(true); });
+  $('backToForm').addEventListener('click', function(){ showResult(false); });
+
+  // 도움받기: 상황별 안내
+  var ORG = {
+    p112:  {name:'112 (경찰청 통합신고대응센터)', desc:'신고와 지급정지를 한 번에 도와줘요', tel:'112'},
+    ecrm:  {name:'경찰청 사이버범죄 신고시스템', desc:'온라인으로 사기 피해를 신고해요', url:'https://ecrm.police.go.kr'},
+    look:  {name:'경찰청 사기 의심 계좌·전화번호 조회', desc:'최근 신고된 계좌인지 무료로 확인해요', url:'https://ecrm.police.go.kr'},
+    bank:  {name:'송금한 은행 고객센터', desc:'상대 계좌를 묶어 달라고(지급정지) 요청해요'},
+    fss:   {name:'금융감독원 1332', desc:'피해금 환급과 개인정보 노출 대응을 상담해요', tel:'1332', url:'https://www.fss.or.kr'},
+    kisa:  {name:'한국인터넷진흥원 118', desc:'악성 앱과 수상한 링크 피해를 상담해요', tel:'118', url:'https://www.kisa.or.kr'},
+    cons:  {name:'한국소비자원 1372', desc:'쇼핑몰 환불 거부·불량품 피해를 상담해요', tel:'1372', url:'https://www.ccn.go.kr'},
+    check: {name:'이 사이트의 위험도 검사', desc:'판매자 메시지로 사기 신호를 확인해요', go:'#check'}
+  };
+  var SITU = [
+    {id:'before', icon:'warn',   label:'돈 보내기 전인데 수상해요',
+      title:'아직 늦지 않았어요. 보내기 전에 확인하세요', lead:'입금은 잠시 멈추고 아래 순서대로 확인해 보세요.',
+      recs:['look','check'], prep:['상대 계좌번호','전화번호','판매 글 주소']},
+    {id:'sent',   icon:'prepay', label:'이미 돈을 보냈어요',
+      title:'지금 바로 전화하세요. 시간이 제일 중요해요', lead:'상대가 돈을 빼 가기 전에 계좌를 묶어야 돌려받을 수 있어요.',
+      recs:['p112','bank','ecrm'], prep:['이체 내역','대화 캡처','판매 글 캡처','상대 계좌번호']},
+    {id:'link',   icon:'link',   label:'수상한 링크를 누르거나 앱을 깔았어요',
+      title:'휴대폰부터 지키세요', lead:'비행기 모드로 바꾸고, 깔린 앱을 지운 뒤 상담을 받으세요.',
+      recs:['kisa','p112'], prep:['받은 문자나 링크','설치한 앱 이름']},
+    {id:'info',   icon:'info',   label:'인증번호나 신분증을 알려줬어요',
+      title:'내 이름으로 돈이 빠져나가지 않게 막으세요', lead:'알려준 정보로 계좌가 만들어지거나 대출이 생길 수 있어요.',
+      recs:['p112','fss'], prep:['알려준 정보 종류','상대 연락처']},
+    {id:'item',   icon:'nomeet', label:'물건이 안 오거나 가짜가 왔어요',
+      title:'누구에게 샀는지에 따라 연락할 곳이 달라요', lead:'개인 판매자라면 경찰에, 쇼핑몰이라면 소비자원에 먼저 알리세요.',
+      recs:['ecrm','cons'], prep:['주문·이체 내역','받은 물건 사진','판매자 정보']}
+  ];
+  var current = null;
+  function orgRow(key, i){
+    var o = ORG[key], acts = '';
+    if(o.tel) acts += '<a class="btn call" href="tel:'+o.tel+'">'+o.tel+' 전화</a>';
+    if(o.url) acts += '<a class="btn" href="'+o.url+'" target="_blank" rel="noopener">사이트 ↗</a>';
+    if(o.go) acts += '<a class="btn primary" href="'+o.go+'">검사하러 가기</a>';
+    return '<li class="'+(i===0?'first':'')+'"><span class="ord">'+(i+1)+'</span><span class="txt"><b>'+o.name+'</b><span>'+o.desc+'</span></span><span class="acts">'+acts+'</span></li>';
+  }
+  function renderSitu(){
+    $('situList').innerHTML = SITU.map(function(s){
+      return '<button type="button" class="situ-btn" data-s="'+s.id+'" aria-pressed="'+(s.id===current)+'"><span class="ic">'+svg(s.icon)+'</span><b>'+s.label+'</b></button>';
+    }).join('');
+    var s = SITU.filter(function(x){ return x.id === current; })[0];
+    var picking = !s;
+    $('situList').hidden = !picking;
+    document.querySelector('.situ-q').hidden = !picking;
+    document.querySelector('#help .sec-head').hidden = !picking;
+    $('answer').hidden = picking;
+    if(picking){ $('answer').innerHTML = ''; if($('backSitu')) $('backSitu').hidden = true; return; }
+    $('answer').innerHTML = '<h4>'+s.title+'</h4><p class="lead">'+s.lead+'</p>'
+      + '<ol class="rec">'+s.recs.map(orgRow).join('')+'</ol>'
+      + '<div class="prep"><b>미리 챙길 것</b>'+s.prep.map(function(p){ return '<span>'+p+'</span>'; }).join('')+'</div>';
+    if(!$('backSitu')) $('answer').parentNode.insertBefore(Object.assign(document.createElement('button'), {type:'button', id:'backSitu', className:'btn back-dark', textContent:'← 다른 상황 고르기'}), $('answer'));
+    $('backSitu').hidden = false;
+  }
+  $('situList').addEventListener('click', function(e){
+    var b = e.target.closest('.situ-btn'); if(!b) return;
+    current = b.getAttribute('data-s'); renderSitu();
+    window.scrollTo(0, 0); $('backSitu').focus();
+  });
+  $('help').addEventListener('click', function(e){
+    if(e.target.closest('#backSitu')){ current = null; renderSitu(); window.scrollTo(0, 0); }
+  });
+  renderSitu();
+
+  // 햄버거 메뉴와 화면 전환
+  var VIEWS = ['check','link','signals','help','contacts','after','why','data','find','model','conclude'];
+
+  // 링크만 빠르게 검사
+  var SLD = ['co','or','go','ac','ne','re','pe','ms','hs','es','kg','sc'];
+  function regDomain(host){
+    var p = host.split('.');
+    if(p.length >= 3 && p[p.length-1] === 'kr' && SLD.indexOf(p[p.length-2]) >= 0) return p.slice(-3).join('.');
+    return p.slice(-2).join('.');
+  }
+  var SVG_WARN = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z"></path><path d="M12 10v5M12 18v.01"></path></svg>';
+  var SVG_OK = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8 12.5l3 3 5-6"></path></svg>';
+  function lcCheck(){
+    var raw = $('lcIn').value.trim(), out = $('lcOut');
+    if(!raw){ out.innerHTML = ''; return; }
+    var r = checkUrl(raw.replace(/[)\].,!?'"]+$/, ''));
+    if(!r){ out.innerHTML = '<div class="lc-card"><p style="margin:0">링크 주소로 읽을 수 없어요. "http://" 로 시작하는 주소나 "사이트.com" 형태로 넣어 주세요.</p></div>'; return; }
+    var u; try { u = new URL(/^https?:\/\//i.test(raw) ? raw : 'http://' + raw); } catch(e){}
+    var full = u.hostname.toLowerCase(), reg = regDomain(r.host);
+    var before = full.slice(0, full.length - reg.length);
+    var rest = (u.pathname === '/' ? '' : u.pathname) + u.search;
+    if(rest.length > 40) rest = rest.slice(0, 40) + '…';
+
+    var v = r.official ? {c:'#1B5FD9', icon:SVG_OK, t:'공식 사이트예요', s:'알려진 공식 주소예요. 그래도 철자를 한 번 더 확인하세요.'}
+          : r.w >= 25 ? {c:'#7A1B05', icon:SVG_WARN, t:'누르지 마세요', s:'사기 사이트에서 자주 보이는 특징이 ' + r.issues.length + '개 있어요.'}
+          : r.w > 0 ? {c:'#9A5B00', icon:SVG_WARN, t:'조심하세요', s:'확인이 더 필요한 특징이 있어요.'}
+          : {c:'#475766', icon:SVG_OK, t:'특이점은 없어요', s:'하지만 처음 보는 사이트라면 결제하지 마세요.'};
+    var why = r.issues.length ? r.issues.map(function(i){ return '<li>' + SVG_WARN + '<span>' + esc(i) + '</span></li>'; }).join('')
+            : '<li class="ok">' + SVG_OK + '<span>' + (r.official ? '공식 주소 목록에 있는 사이트예요.' : '주소 모양에서는 문제를 찾지 못했어요.') + '</span></li>';
+    var showReg = /^\d{1,3}(\.\d{1,3}){3}$/.test(full) ? full : reg;
+    var anat = /^\d{1,3}(\.\d{1,3}){3}$/.test(full)
+      ? '<span class="real">' + esc(full) + '</span><span class="dim">' + esc(rest) + '</span>'
+      : '<span class="dim">' + esc(u.protocol + '//') + esc(before) + '</span><span class="real">' + esc(reg) + '</span><span class="dim">' + esc(rest) + '</span>';
+
+    out.innerHTML = '<div class="lc-card">'
+      + '<div class="lc-verdict" style="background:' + v.c + '">' + v.icon + '<div><b>' + v.t + '</b><span>' + v.s + '</span></div></div>'
+      + '<div class="anat"><div class="sec-t">이 링크의 진짜 주소</div>'
+      + '<div class="anat-url">' + anat + '</div>'
+      + '<div class="anat-legend"><span><i></i>노란색이 진짜 사이트 이름이에요</span><span>앞뒤 회색 글자는 누구나 마음대로 붙일 수 있어요</span></div>'
+      + (r.official ? '' : '<p class="hint" style="margin:0">"' + esc(showReg) + '"은(는) 번개장터·당근·중고나라 같은 공식 사이트가 아니에요.</p>')
+      + '</div>'
+      + '<div class="step"><div class="sec-t">이렇게 판단했어요</div><ul class="lc-why">' + why + '</ul></div>'
+      + '<div class="step"><div class="sec-t">다음에 할 일</div><div class="lc-next">'
+      + '<button type="button" class="btn" id="lcToCheck">판매자 메시지까지 함께 검사하기 →</button>'
+      + '<a class="btn" href="#help">이미 눌렀다면 도움받기 →</a>'
+      + '</div></div></div>';
+    $('lcToCheck').addEventListener('click', function(){
+      urlIn.value = raw; location.hash = '#check'; showResult(false); run();
+    });
+  }
+  $('lcForm').addEventListener('submit', function(e){ e.preventDefault(); lcCheck(); });
+  document.querySelectorAll('[data-lc]').forEach(function(b){
+    b.addEventListener('click', function(){ $('lcIn').value = b.getAttribute('data-lc'); lcCheck(); });
+  });
+  var drawer = $('drawer'), scrim = $('scrim'), burger = $('burger');
+  function openMenu(){ drawer.hidden = false; scrim.hidden = false; burger.setAttribute('aria-expanded','true'); drawer.querySelector('a.on, a').focus(); }
+  function closeMenu(){ drawer.hidden = true; scrim.hidden = true; burger.setAttribute('aria-expanded','false'); }
+  burger.addEventListener('click', openMenu);
+  $('closeMenu').addEventListener('click', function(){ closeMenu(); burger.focus(); });
+  scrim.addEventListener('click', closeMenu);
+  drawer.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ closeMenu(); burger.focus(); } });
+  function show(){
+    var v = (location.hash || '').slice(1);
+    if(VIEWS.indexOf(v) < 0) v = 'check';
+    document.querySelectorAll('[data-view]').forEach(function(s){ s.hidden = s.getAttribute('data-view') !== v; });
+    document.querySelectorAll('.menu a').forEach(function(a){ a.className = a.getAttribute('data-go') === v ? 'on' : ''; });
+    closeMenu();
+    window.scrollTo(0, 0);
+    if(['why','data','find','model'].indexOf(v) >= 0 && YEARS) renderStory();
+  }
+  window.addEventListener('hashchange', show);
+  show();
+
+  $('lcIn').value = 'http://bunjang-safe-pay.xyz/order/2931'; lcCheck();
+
+
+  // ===== 판단 근거 화면 =====
+  // 학습 결과: Orange 분석 결과가 나오면 여기 숫자만 채우면 화면이 바뀌어요.
+  // 분석 결과 (KorCCVi 통화 1,188건, 10겹 교차검증)
+  var RESULTS = {
+    count: { scam: 548, normal: 640 },
+    models: [
+      { name: '로지스틱 회귀', ca: 0.993, auc: 0.9997, f1: 0.993, explain: '쉬움 · 단어마다 위험 가중치가 있음' },
+      { name: '나이브 베이즈', ca: 0.991, auc: 0.9995, f1: 0.990, explain: '쉬움 · 단어마다 사기 확률이 있음' },
+      { name: '랜덤 포레스트', ca: 0.977, auc: 0.9982, f1: 0.975, explain: '어려움 · 나무 여러 그루가 투표함' }
+    ],
+    chosen: '로지스틱 회귀',
+    confusion: { tp: 540, fn: 8, fp: 0, tn: 640 },
+    // 그 단어가 나온 통화의 비율(%) · s: 사기 통화, n: 정상 통화
+    topWords: [
+      { w: '통장', s: 54.0, n: 0.9 }, { w: '사건', s: 41.6, n: 0.0 }, { w: '조사', s: 33.0, n: 0.2 },
+      { w: '녹취', s: 25.5, n: 0.0 }, { w: '피해자', s: 24.8, n: 0.2 }, { w: '수사', s: 23.9, n: 0.2 },
+      { w: '유출', s: 23.4, n: 0.0 }, { w: '대포', s: 21.7, n: 0.0 }, { w: '도용', s: 19.0, n: 0.0 }, { w: '동결', s: 18.6, n: 0.0 }
+    ],
+    urgent: [
+      { w: '일단', s: 43.1, n: 20.8 }, { w: '바로', s: 32.1, n: 20.5 }, { w: '오늘', s: 27.6, n: 15.8 },
+      { w: '먼저', s: 18.4, n: 12.7 }, { w: '빨리', s: 8.8, n: 3.9 }
+    ],
+    lrPos: ['본인', '대출', '계좌', '통장', '자금', '고객님', '사건', '수사관입니다', '상환'],
+    lrNeg: ['감사합니다', '도와드릴까요', '문의', '교재', '회원님', '죄송합니다'],
+    transfer: [ { k: '사기 의심', v: 34.1 }, { k: '애매한 거래', v: 18.5 }, { k: '정상 거래', v: 27.7 } ]
+  };
+
+  // 경찰청 중고(직거래) 사기 통계
+  var YEARS = [
+    { y: '2019', cases: 89797,  dmg: 833.9 },
+    { y: '2020', cases: 123168, dmg: 897.5 },
+    { y: '2021', cases: 84107,  dmg: 2573.9 },
+    { y: '2022', cases: 79052,  dmg: 1131.0 },
+    { y: '2023', cases: 78320,  dmg: 1373.0 },
+    { y: '2024', cases: 100539, dmg: 3340.1 }
+  ];
+  YEARS.forEach(function(r){ r.per = Math.round(r.dmg * 1e8 / r.cases / 1e3) / 10; }); // 만 원, 소수 1자리
+
+  function fmt(n, d){ return n == null ? '—' : n.toLocaleString('ko-KR', { maximumFractionDigits: d == null ? 0 : d, minimumFractionDigits: d || 0 }); }
+  function niceTop(max){
+    var raw = max / 4, mag = Math.pow(10, Math.floor(Math.log10(raw))), n = raw / mag;
+    var step = (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * mag;
+    return { top: step * Math.ceil(max / step), step: step };
+  }
+  // 막대그래프: 한 계열, 마지막 해를 진하게, 최댓값과 마지막 값에만 숫자 표시
+  function barChart(id, rows, unit, digits, opt){
+    opt = opt || {};
+    var box = $(id); if(!box) return;
+    var W = Math.max(340, Math.min(640, box.clientWidth || 640)), H = W < 500 ? 230 : 250, pl = W < 500 ? 50 : 58, pr = 12, pt = 26, pb = 34;
+    var vals = rows.map(function(r){ return r.v; });
+    var max = Math.max(Math.max.apply(null, vals), opt.minTop || 0), ns = niceTop(max);
+    var iw = W - pl - pr, ih = H - pt - pb, n = rows.length, slot = iw / n, bw = Math.min(56, slot * 0.58);
+    var maxI = vals.indexOf(Math.max.apply(null, vals)), lastI = opt.hi != null ? opt.hi : n - 1;
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + rows.map(function(r){ return r.k + ' ' + fmt(r.v, digits) + unit; }).join(', ') + '">';
+    for(var t = 0; t <= ns.top + 1e-9; t += ns.step){
+      var gy = pt + ih - (t / ns.top) * ih;
+      s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + gy + '" y2="' + gy + '" stroke="' + (t === 0 ? '#8796A3' : '#E3E8EE') + '" stroke-width="1"></line>';
+      s += '<text x="' + (pl - 8) + '" y="' + (gy + 4) + '" text-anchor="end" font-size="12" fill="#475766">' + fmt(t, ns.step < 1 ? 1 : 0) + '</text>';
+    }
+    rows.forEach(function(r, i){
+      var h = Math.max(1, (r.v / ns.top) * ih), x = pl + slot * i + (slot - bw) / 2, y = pt + ih - h, base = pt + ih, rr = Math.min(4, h);
+      var col = i === lastI ? '#1B5FD9' : '#8FB0EA';
+      s += '<g class="bar" data-i="' + i + '">';
+      s += '<rect x="' + (pl + slot * i) + '" y="' + pt + '" width="' + slot + '" height="' + ih + '" fill="transparent"></rect>';
+      s += '<path d="M' + x + ',' + base + ' L' + x + ',' + (y + rr) + ' Q' + x + ',' + y + ' ' + (x + rr) + ',' + y + ' L' + (x + bw - rr) + ',' + y + ' Q' + (x + bw) + ',' + y + ' ' + (x + bw) + ',' + (y + rr) + ' L' + (x + bw) + ',' + base + ' Z" fill="' + col + '"></path>';
+      if(opt.allLabels || i === maxI || i === lastI) s += '<text x="' + (x + bw / 2) + '" y="' + (y - 7) + '" text-anchor="middle" font-size="13" font-weight="700" fill="#12202B">' + fmt(r.v, digits) + '</text>';
+      s += '<text x="' + (x + bw / 2) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="13" fill="#475766">' + r.k + '</text>';
+      s += '</g>';
+    });
+    if(opt.ref != null){
+      var ry = pt + ih - (opt.ref / ns.top) * ih;
+      s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + ry + '" y2="' + ry + '" stroke="#7A1B05" stroke-width="2" stroke-dasharray="6 5"></line>';
+      s += '<text x="' + (W - pr) + '" y="' + (ry - 6) + '" text-anchor="end" font-size="12" font-weight="700" fill="#7A1B05">' + esc(opt.refLabel || '') + '</text>';
+    }
+    s += '</svg><div class="tip" aria-hidden="true"></div>';
+    box.innerHTML = s;
+    var tip = box.querySelector('.tip'), svgEl = box.querySelector('svg');
+    box.querySelectorAll('.bar').forEach(function(g){
+      g.addEventListener('pointerenter', function(){
+        var i = +g.getAttribute('data-i'), r = rows[i], sc = svgEl.getBoundingClientRect().width / W;
+        var x = (pl + slot * i + slot / 2) * sc, y = (pt + ih - (r.v / ns.top) * ih) * sc;
+        tip.textContent = r.k + ' · ' + fmt(r.v, digits) + unit;
+        tip.style.left = x + 'px'; tip.style.top = (y - 4) + 'px'; tip.classList.add('on');
+        g.querySelector('path').setAttribute('opacity', '0.85');
+      });
+      g.addEventListener('pointerleave', function(){ tip.classList.remove('on'); g.querySelector('path').removeAttribute('opacity'); });
+    });
+  }
+  // 가로 막대 두 줄: 사기 통화(주황) / 정상 통화(회색)
+  function wordChart(id, words){
+    var box = $(id); if(!box) return;
+    if(!words.length){ box.innerHTML = '<div class="chart-empty">단어 분석 결과를 정리하고 있어요.</div>'; return; }
+    var W = Math.max(340, Math.min(640, box.clientWidth || 640)), rowH = 40, pl = 74, pr = 52, top = 4, H = words.length * rowH + top;
+    var max = 0; words.forEach(function(w){ max = Math.max(max, w.s, w.n); }); max = Math.ceil(max / 10) * 10;
+    function bar(x, y, w, h, col){ var r = Math.min(3, w / 2, h / 2); return '<path d="M' + x + ',' + y + ' L' + (x + w - r) + ',' + y + ' Q' + (x + w) + ',' + y + ' ' + (x + w) + ',' + (y + r) + ' L' + (x + w) + ',' + (y + h - r) + ' Q' + (x + w) + ',' + (y + h) + ' ' + (x + w - r) + ',' + (y + h) + ' L' + x + ',' + (y + h) + ' Z" fill="' + col + '"></path>'; }
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + words.map(function(w){ return w.w + ' 사기 ' + w.s + '%, 정상 ' + w.n + '%'; }).join('; ') + '">';
+    words.forEach(function(w, i){
+      var y = top + i * rowH, sw = Math.max(2, (w.s / max) * (W - pl - pr)), nw = w.n > 0 ? Math.max(2, (w.n / max) * (W - pl - pr)) : 0;
+      s += '<text x="' + (pl - 10) + '" y="' + (y + 16) + '" text-anchor="end" font-size="14" font-weight="700" fill="#12202B">' + esc(w.w) + '</text>';
+      s += bar(pl, y + 3, sw, 16, '#C2541A');
+      s += '<text x="' + (pl + sw + 6) + '" y="' + (y + 16) + '" font-size="12" font-weight="700" fill="#12202B">' + fmt(w.s, 1) + '%</text>';
+      if(nw > 0) s += bar(pl, y + 22, nw, 8, '#9AA7B2');
+      s += '<text x="' + (pl + nw + 6) + '" y="' + (y + 30) + '" font-size="11" fill="#475766">' + fmt(w.n, 1) + '%</text>';
+    });
+    box.innerHTML = s + '</svg>';
+  }
+
+  function renderStory(){
+    barChart('chCases', YEARS.map(function(r){ return { k: r.y, v: r.cases }; }), '건', 0);
+    barChart('chDamage', YEARS.map(function(r){ return { k: r.y, v: r.dmg }; }), '억 원', 1);
+    barChart('chPer', YEARS.map(function(r){ return { k: r.y, v: r.per }; }), '만 원', 1);
+    $('tblYear').innerHTML = '<thead><tr><th scope="col">연도</th><th scope="col">발생 건수</th><th scope="col">피해액(억 원)</th><th scope="col">건당 피해(만 원)</th></tr></thead><tbody>'
+      + YEARS.map(function(r){ return '<tr><th scope="row">' + r.y + '</th><td class="n">' + fmt(r.cases) + '</td><td class="n">' + fmt(r.dmg, 1) + '</td><td class="n">' + fmt(r.per, 1) + '</td></tr>'; }).join('') + '</tbody>';
+    wordChart('chWords', RESULTS.topWords);
+    wordChart('chUrgent', RESULTS.urgent);
+    barChart('chTransfer', RESULTS.transfer, '%', 1, { minTop: 60, ref: 50, refLabel: '사기 판단 기준 50%', hi: 0, allLabels: true });
+    $('lrPos').innerHTML = RESULTS.lrPos.map(function(w){ return '<span>' + esc(w) + '</span>'; }).join('');
+    $('lrNeg').innerHTML = RESULTS.lrNeg.map(function(w){ return '<span>' + esc(w) + '</span>'; }).join('');
+
+    var c = RESULTS.count;
+    $('cScam').textContent = fmt(c.scam); $('cNormal').textContent = fmt(c.normal);
+    $('cAll').textContent = (c.scam != null && c.normal != null) ? fmt(c.scam + c.normal) : '—';
+
+    $('mTable').querySelector('tbody').innerHTML = RESULTS.models.map(function(m){
+      return '<tr' + (m.name === RESULTS.chosen ? ' class="pick"' : '') + '><th scope="row">' + m.name + '</th><td class="n">' + fmt(m.ca, 3) + '</td><td class="n">' + fmt(m.auc, 4) + '</td><td class="n">' + fmt(m.f1, 3) + '</td><td>' + m.explain + '</td></tr>';
+    }).join('');
+    $('pickedLine').textContent = RESULTS.chosen ? '→ 세 기준을 모두 따져 ' + RESULTS.chosen + '를 골랐어요.' : '';
+
+    var cm = RESULTS.confusion;
+    $('cmTP').textContent = fmt(cm.tp); $('cmFN').textContent = fmt(cm.fn); $('cmFP').textContent = fmt(cm.fp); $('cmTN').textContent = fmt(cm.tn);
+    var hasM = RESULTS.models.some(function(m){ return m.ca != null; });
+    $('modelNote').textContent = hasM ? '정확도·AUC·F1은 0~1 사이 값이며 1에 가까울수록 좋아요. 혼동 행렬은 로지스틱 회귀의 10번 시험 결과를 모두 더한 값이에요.' : '검증 결과를 정리하고 있어요.';
+  }
+  renderStory();
+  var rT; window.addEventListener('resize', function(){ clearTimeout(rT); rT = setTimeout(renderStory, 150); });
+
+  // 처음 열면 사기 의심 예시로 결과를 보여 줌
+  msg.value = EX.scam;
+  run();
+})();
+</script>
+</body>
+</html>
